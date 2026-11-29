@@ -245,6 +245,78 @@ html, body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 .switch[aria-checked="true"]::after { transform: translateX(16px); }
+.set-divider { height: 1px; background: var(--border); margin: 12px 0; }
+.seg {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-top: 10px;
+  width: 100%;
+}
+.seg[data-disabled="true"] { opacity: 0.45; pointer-events: none; }
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.level-desc { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.dir-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.dir-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.dir-path {
+  font-family: ui-monospace, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.dir-ok { color: #22c55e; font-size: 10.5px; flex: none; }
+.dir-miss { color: #ef4444; font-size: 10.5px; flex: none; }
+.dir-foot {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dir-foot code {
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
 
 .empty {
   text-align: center;
@@ -293,7 +365,9 @@ html, body {
         </div>
         <div class="row">
           <button class="btn sm" id="viewerPinBtn">★ 收藏</button>
-          <button class="btn sm primary" id="viewerExportBtn">⤓ 导出 HTML</button>
+          <button class="btn sm" id="viewerCopyPngBtn" title="复制 2× 高清图片到剪贴板">复制图</button>
+          <button class="btn sm primary" id="viewerPngBtn" title="导出 2× 高清 PNG 图片">⤓ PNG</button>
+          <button class="btn sm" id="viewerExportBtn" title="导出离线单文件 HTML">⤓ HTML</button>
         </div>
       </div>
       <div class="viewer-stage" id="viewerStage"></div>
@@ -315,18 +389,25 @@ html, body {
         <div class="set-row">
           <div>
             <div class="set-title">主动视觉出卡模式</div>
-            <div class="set-sub">开启后，通过生命周期 Hook 实时联动 AI，在结构化分析、对比、诊断、清单、科普与诗文回复中主动出卡；切换后下一轮对话即时生效。</div>
+            <div class="set-sub">通过生命周期 Hook 实时联动 AI，切换开关或频率后下一轮对话即刻生效。</div>
           </div>
           <button type="button" class="switch" id="prefAutoCards" role="switch" aria-checked="true" aria-label="切换主动视觉出卡模式"></button>
         </div>
+        <div class="seg" id="prefLevelGroup" role="group" aria-label="主动出卡频率">
+          <button type="button" class="seg-btn" data-level="conservative" aria-pressed="false">克制</button>
+          <button type="button" class="seg-btn" data-level="balanced" aria-pressed="true">均衡</button>
+          <button type="button" class="seg-btn" data-level="proactive" aria-pressed="false">积极</button>
+        </div>
+        <div class="level-desc" id="prefLevelDesc">均衡模式：回复包含分析、对比、诊断、清单、科普、公式图表或诗文时主动出卡，简短确认保持纯文字。</div>
       </div>
+
       <div class="set-card">
         <div class="set-row">
           <div>
             <div class="set-title">默认卡片轮廓</div>
-            <div class="set-sub">未显式指定卡型时优先使用的物理轮廓，修改后下一轮出卡即刻生效。</div>
+            <div class="set-sub">未显式指定卡型时优先使用的物理轮廓。</div>
           </div>
-          <select class="select" id="prefDefaultFrame" style="flex:0 0 150px">
+          <select class="select" id="prefDefaultFrame" style="flex:0 0 155px">
             <option value="auto">智能匹配 (auto)</option>
             <option value="editorial">精装杂志 (editorial)</option>
             <option value="ticket">复古票根 (ticket)</option>
@@ -336,6 +417,35 @@ html, body {
             <option value="glass-prism">反重力棱镜 (glass-prism)</option>
             <option value="raw">自由画布 (raw)</option>
           </select>
+        </div>
+        <div class="set-divider"></div>
+        <div class="set-row">
+          <div>
+            <div class="set-title">默认美学风格</div>
+            <div class="set-sub">锁定常驻画风，未临时指定风格时优先按该风格配色与排版。</div>
+          </div>
+          <select class="select" id="prefDefaultStyle" style="flex:0 0 155px">
+            <option value="auto">智能匹配 (auto)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="set-card">
+        <div class="set-row">
+          <div>
+            <div class="set-title">自定义字体目录 <span class="pill accent" id="fontCountBadge" style="margin-left:6px">0 款</span></div>
+            <div class="set-sub">添加本机存放 .woff2 / .ttf / .otf 字体的文件夹，服务端自动索引并按需加载。</div>
+          </div>
+          <button type="button" class="btn sm" id="rescanFontsBtn">重新扫描</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <input class="input" id="newFontDirInput" placeholder="输入字体文件夹路径，例如 D:\Fonts 或 ~/Fonts">
+          <button type="button" class="btn sm primary" id="addFontDirBtn">添加</button>
+        </div>
+        <div class="dir-list" id="extraFontDirList"></div>
+        <div class="dir-foot" id="defaultFontDirNote">
+          <code id="defaultFontDirPath"></code>
+          <button type="button" class="btn sm" id="copyDefaultFontDirBtn">复制内置目录</button>
         </div>
       </div>
     </section>
@@ -352,8 +462,14 @@ html, body {
   let activeTab = 'gallery';
   let activeCard = null;
   let pinOnly = false;
-  let catalog = { styles: [], fonts: [], prefs: { autoCards: true, defaultFrame: 'auto' } };
+  let catalog = {
+    styles: [],
+    fonts: [],
+    fontInfo: { activeDirs: [], extraDirs: [], defaultUserFontDir: '', fontCount: 0 },
+    prefs: { autoCards: true, autoCardLevel: 'balanced', defaultFrame: 'auto', defaultStyle: 'auto', extraFontDirs: [] },
+  };
   const loadedFonts = new Set();
+  const fontFaceCssMap = new Map();
   const vendorState = { katex: null, mermaid: null };
   let paletteStyleEl = null;
   let toastTimer = null;
@@ -434,8 +550,11 @@ html, body {
       const face = new FontFace(family, `url(${dataUrl}) format('${format}')`);
       await face.load();
       document.fonts.add(face);
+      const rule = `@font-face{font-family:'${family.replace(/'/g, "\\'")}';src:url(${dataUrl}) format('${format}');font-display:swap;}`;
+      fontFaceCssMap.set(family, rule);
       const st = document.createElement('style');
-      st.textContent = `@font-face{font-family:'${family.replace(/'/g, "\\'")}';src:url(${dataUrl}) format('${format}');font-display:swap;}`;
+      st.dataset.vcpFont = family;
+      st.textContent = rule;
       document.head.appendChild(st);
       return true;
     } catch (e) {
@@ -626,6 +745,10 @@ html, body {
     const list = $('fontList');
     const sample = $('fontSampleInput').value || '山川异域，风月同天 · 2026';
     list.replaceChildren();
+    if (!(catalog.fonts || []).length) {
+      list.innerHTML = '<div class="empty">当前未索引到本地字体文件。<br>可以前往「偏好 → 自定义字体目录」添加存放 .woff2 / .ttf / .otf 的文件夹，或把字体放进内置目录后点击重新扫描。</div>';
+      return;
+    }
     for (const f of catalog.fonts || []) {
       const row = document.createElement('div');
       row.className = 'f-row';
@@ -655,14 +778,184 @@ html, body {
     }
   }
 
-  function renderPrefs() {
-    const p = catalog.prefs || {};
-    $('prefAutoCards').setAttribute('aria-checked', String(p.autoCards !== false));
-    $('prefDefaultFrame').value = p.defaultFrame || 'auto';
+  const LEVEL_DESC = {
+    conservative: '克制模式：仅在复杂结构化分析、多维对比、公式/流程图、长计划或诗文创作时主动出卡，日常问答默认纯文字。',
+    balanced: '均衡模式：回复包含分析、对比、诊断、清单、科普、公式图表或诗文时主动出卡，简短确认保持纯文字。',
+    proactive: '积极模式：除一两字简单确认外，优先用精炼的 VCP 视觉卡片承载绝大多数回复，仪式感拉满。',
+  };
+
+  function populateStyleSelect() {
+    const sel = $('prefDefaultStyle');
+    if (!sel) return;
+    const current = catalog.prefs?.defaultStyle || 'auto';
+    sel.innerHTML = '<option value="auto">智能匹配 (auto)</option>';
+    for (const s of catalog.styles || []) {
+      const opt = document.createElement('option');
+      opt.value = s.slug;
+      opt.textContent = `${s.name} (${s.slug})`;
+      sel.appendChild(opt);
+    }
+    sel.value = current;
   }
 
-  async function refreshAll() {
-    catalog = await callTool('app_studio_catalog');
+  function renderFontDirs() {
+    const info = catalog.fontInfo || {};
+    const extraDirs = Array.isArray(info.extraDirs)
+      ? info.extraDirs
+      : (catalog.prefs?.extraFontDirs || []).map(dir => ({ dir, exists: true }));
+    const count = typeof info.fontCount === 'number' ? info.fontCount : (catalog.fonts || []).length;
+    $('fontCountBadge').textContent = `已索引 ${count} 款`;
+    $('defaultFontDirPath').textContent = info.defaultUserFontDir ? `内置目录：${info.defaultUserFontDir}` : '';
+    $('defaultFontDirNote').hidden = !info.defaultUserFontDir;
+
+    const list = $('extraFontDirList');
+    list.replaceChildren();
+    if (!extraDirs.length) {
+      const hint = document.createElement('div');
+      hint.style.cssText = 'font-size:11.5px;color:var(--muted);padding:4px 2px;';
+      hint.textContent = '尚未添加自定义目录（插件会自动扫描内置字体目录与 DSH 字库）。';
+      list.appendChild(hint);
+      return;
+    }
+    for (const item of extraDirs) {
+      const row = document.createElement('div');
+      row.className = 'dir-row';
+      const pathSpan = document.createElement('span');
+      pathSpan.className = 'dir-path';
+      pathSpan.title = item.dir;
+      pathSpan.textContent = item.dir;
+      const status = document.createElement('span');
+      status.className = item.exists ? 'dir-ok' : 'dir-miss';
+      status.textContent = item.exists ? '● 有效' : '● 未找到';
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn sm danger';
+      delBtn.textContent = '移除';
+      delBtn.onclick = async () => {
+        delBtn.disabled = true;
+        try {
+          const nextDirs = (catalog.prefs?.extraFontDirs || []).filter(d => d !== item.dir);
+          const saved = await callTool('app_set_prefs', { extraFontDirs: nextDirs });
+          applyPrefsSaveResult(saved);
+          showToast('已移除字体目录并重扫');
+        } catch (e) {
+          showToast(`移除失败：${e?.message || '请重试'}`);
+          delBtn.disabled = false;
+        }
+      };
+      row.append(pathSpan, status, delBtn);
+      list.appendChild(row);
+    }
+  }
+
+  function applyPrefsSaveResult(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    const { fonts, fontInfo, ...prefsPart } = saved;
+    catalog.prefs = { ...(catalog.prefs || {}), ...prefsPart };
+    if (Array.isArray(fonts)) catalog.fonts = fonts;
+    if (fontInfo) catalog.fontInfo = fontInfo;
+    renderFonts();
+    renderPrefs();
+  }
+
+  function renderPrefs() {
+    const p = catalog.prefs || {};
+    const isOn = p.autoCards !== false;
+    const level = LEVEL_DESC[p.autoCardLevel] ? p.autoCardLevel : 'balanced';
+    $('prefAutoCards').setAttribute('aria-checked', String(isOn));
+    $('prefLevelGroup').dataset.disabled = String(!isOn);
+    for (const b of $('prefLevelGroup').querySelectorAll('.seg-btn')) {
+      b.setAttribute('aria-pressed', String(b.dataset.level === level));
+    }
+    $('prefLevelDesc').textContent = isOn ? LEVEL_DESC[level] : '主动出卡已暂停：除非明确要求做卡片，AI 将默认保持纯文字回复。';
+    $('prefDefaultFrame').value = p.defaultFrame || 'auto';
+    populateStyleSelect();
+    renderFontDirs();
+  }
+
+  async function captureViewerToPng(card) {
+    const shell = $('viewerStage').querySelector('.vcp-shell');
+    if (!shell) throw new Error('当前没有打开的卡片');
+    if (Array.isArray(card?.fonts) && card.fonts.length) {
+      await Promise.all(card.fonts.map(f => loadFont(f)));
+    }
+    if (document.fonts?.ready) {
+      try { await document.fonts.ready; } catch {}
+    }
+    const rect = shell.getBoundingClientRect();
+    const w = Math.max(120, Math.ceil(rect.width));
+    const h = Math.max(48, Math.ceil(rect.height));
+    const pad = 18;
+    const totalW = w + pad * 2;
+    const totalH = h + pad * 2;
+    const theme = shell.dataset.theme || hostTheme || 'light';
+    const bgColor = theme === 'dark' ? '#0e0f14' : '#ece9e2';
+
+    const clone = shell.cloneNode(true);
+    for (const sc of clone.querySelectorAll('script')) sc.remove();
+    const origCanvases = [...shell.querySelectorAll('canvas')];
+    const cloneCanvases = [...clone.querySelectorAll('canvas')];
+    for (let i = 0; i < Math.min(origCanvases.length, cloneCanvases.length); i++) {
+      try {
+        const img = document.createElement('img');
+        img.src = origCanvases[i].toDataURL('image/png');
+        img.width = origCanvases[i].width;
+        img.height = origCanvases[i].height;
+        img.style.cssText = cloneCanvases[i].style.cssText;
+        cloneCanvases[i].replaceWith(img);
+      } catch {}
+    }
+
+    const cs = getComputedStyle(document.documentElement);
+    const varNames = ['--bg', '--surface', '--surface-2', '--fg', '--muted', '--border', '--accent', '--accent-soft'];
+    const varDecls = varNames
+      .map(v => { const val = cs.getPropertyValue(v).trim(); return val ? `${v}:${val};` : ''; })
+      .join('');
+
+    const cssParts = [`:root, html, body { ${varDecls} margin:0; padding:0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }`];
+    for (const f of card?.fonts || []) {
+      const rule = fontFaceCssMap.get(f);
+      if (rule) cssParts.push(rule);
+    }
+    for (const st of document.querySelectorAll('style')) {
+      if (st.dataset.vcpFont) continue;
+      const txt = (st.textContent || '').replace(/url\((['"]?)https?:\/\/[^)]+\1\)/gi, 'none');
+      if (txt.trim()) cssParts.push(txt);
+    }
+
+    const xhtml = new XMLSerializer().serializeToString(clone);
+    const safeCss = cssParts.join('\n').replace(/<\/style/gi, '<\\/style');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">` +
+      `<rect width="100%" height="100%" fill="${bgColor}"/>` +
+      `<foreignObject x="0" y="0" width="${totalW}" height="${totalH}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" data-theme="${theme}" style="width:${totalW}px;height:${totalH}px;padding:${pad}px;box-sizing:border-box;background:${bgColor};">` +
+      `<style>${safeCss}</style>${xhtml}</div></foreignObject></svg>`;
+
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      const timer = setTimeout(() => reject(new Error('PNG 渲染超时')), 15000);
+      el.onload = () => { clearTimeout(timer); resolve(el); };
+      el.onerror = () => { clearTimeout(timer); reject(new Error('SVG 栅格化失败')); };
+      el.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+
+    const scale = Math.min(2, 4096 / Math.max(totalW, totalH));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(totalW * scale);
+    canvas.height = Math.round(totalH * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, totalW, totalH);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    return { dataUrl, blob };
+  }
+
+  async function refreshAll(rescanFonts = false) {
+    catalog = await callTool('app_studio_catalog', rescanFonts ? { rescanFonts: true } : {});
     await renderGallery();
     renderStyles();
     renderFonts();
@@ -694,6 +987,44 @@ html, body {
     const r = await callTool('app_export_card', { id: activeCard.id });
     showToast(`已导出：${r.filename}`);
   };
+  $('viewerPngBtn').onclick = async () => {
+    if (!activeCard) return;
+    const btn = $('viewerPngBtn');
+    btn.disabled = true;
+    showToast('正在生成 2× 高清 PNG…', 4000);
+    try {
+      const { dataUrl } = await captureViewerToPng(activeCard);
+      const r = await callTool('app_save_png', { id: activeCard.id, title: activeCard.title, pngBase64: dataUrl });
+      showToast(`已存 PNG：${r.filename}`, 3600);
+    } catch (e) {
+      showToast(`PNG 导出失败：${e?.message || '请重试'}`, 3200);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  $('viewerCopyPngBtn').onclick = async () => {
+    if (!activeCard) return;
+    const btn = $('viewerCopyPngBtn');
+    btn.disabled = true;
+    showToast('正在生成卡片图片…', 3000);
+    try {
+      const { dataUrl, blob } = await captureViewerToPng(activeCard);
+      if (blob && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('已复制 2× 高清图到剪贴板', 2800);
+          return;
+        } catch {}
+      }
+      const r = await callTool('app_save_png', { id: activeCard.id, title: activeCard.title, pngBase64: dataUrl });
+      try { await navigator.clipboard.writeText(r.path); } catch {}
+      showToast(`剪贴板受限，已存 PNG：${r.filename}`, 3800);
+    } catch (e) {
+      showToast(`复制图片失败：${e?.message || '请重试'}`, 3200);
+    } finally {
+      btn.disabled = false;
+    }
+  };
   $('fontSampleInput').oninput = () => {
     const val = $('fontSampleInput').value;
     for (const el of document.querySelectorAll('.f-sample')) el.textContent = val;
@@ -709,9 +1040,7 @@ html, body {
     btn.setAttribute('aria-checked', String(next));
     try {
       const saved = await callTool('app_set_prefs', { autoCards: next });
-      if (saved && typeof saved.autoCards === 'boolean') catalog.prefs = saved;
-      else catalog.prefs = { ...(catalog.prefs || {}), autoCards: next };
-      renderPrefs();
+      applyPrefsSaveResult(saved);
       showToast(next ? '已开启主动视觉出卡（下轮生效）' : '已暂停主动视觉出卡（下轮生效）');
     } catch (e) {
       btn.setAttribute('aria-checked', String(prev));
@@ -721,6 +1050,29 @@ html, body {
       btn.disabled = false;
     }
   };
+  for (const btn of $('prefLevelGroup').querySelectorAll('.seg-btn')) {
+    btn.onclick = async () => {
+      if (prefSaving) return;
+      const nextLevel = btn.dataset.level;
+      if (!nextLevel || catalog.prefs?.autoCardLevel === nextLevel) return;
+      const prevLevel = catalog.prefs?.autoCardLevel || 'balanced';
+      prefSaving = true;
+      catalog.prefs = { ...(catalog.prefs || {}), autoCardLevel: nextLevel };
+      renderPrefs();
+      try {
+        const saved = await callTool('app_set_prefs', { autoCardLevel: nextLevel });
+        applyPrefsSaveResult(saved);
+        const cn = { conservative: '克制', balanced: '均衡', proactive: '积极' }[nextLevel] || nextLevel;
+        showToast(`出卡频率已设为「${cn}」（下轮生效）`);
+      } catch (e) {
+        catalog.prefs = { ...(catalog.prefs || {}), autoCardLevel: prevLevel };
+        renderPrefs();
+        showToast(`保存失败：${e?.message || '请稍后重试'}`);
+      } finally {
+        prefSaving = false;
+      }
+    };
+  }
   $('prefDefaultFrame').onchange = async () => {
     const sel = $('prefDefaultFrame');
     const prev = catalog.prefs?.defaultFrame || 'auto';
@@ -728,9 +1080,7 @@ html, body {
     sel.disabled = true;
     try {
       const saved = await callTool('app_set_prefs', { defaultFrame: next });
-      if (saved && saved.defaultFrame) catalog.prefs = saved;
-      else catalog.prefs = { ...(catalog.prefs || {}), defaultFrame: next };
-      renderPrefs();
+      applyPrefsSaveResult(saved);
       showToast(`默认卡型已设为 ${next}`);
     } catch (e) {
       sel.value = prev;
@@ -738,6 +1088,66 @@ html, body {
     } finally {
       sel.disabled = false;
     }
+  };
+  $('prefDefaultStyle').onchange = async () => {
+    const sel = $('prefDefaultStyle');
+    const prev = catalog.prefs?.defaultStyle || 'auto';
+    const next = sel.value;
+    sel.disabled = true;
+    try {
+      const saved = await callTool('app_set_prefs', { defaultStyle: next });
+      applyPrefsSaveResult(saved);
+      showToast(next === 'auto' ? '默认风格已恢复智能匹配' : `默认风格已锁定为 ${next}`);
+    } catch (e) {
+      sel.value = prev;
+      showToast(`保存失败：${e?.message || '请稍后重试'}`);
+    } finally {
+      sel.disabled = false;
+    }
+  };
+  async function addFontDir() {
+    const input = $('newFontDirInput');
+    const dir = input.value.trim().replace(/^["']+|["']+$/g, '').trim();
+    if (!dir) { showToast('请先输入字体文件夹路径'); return; }
+    const cur = catalog.prefs?.extraFontDirs || [];
+    if (cur.includes(dir)) { showToast('该目录已在列表中'); return; }
+    const btn = $('addFontDirBtn');
+    btn.disabled = true;
+    try {
+      const saved = await callTool('app_set_prefs', { extraFontDirs: [...cur, dir] });
+      applyPrefsSaveResult(saved);
+      input.value = '';
+      const count = catalog.fontInfo?.fontCount ?? (catalog.fonts || []).length;
+      showToast(`已添加目录，当前共索引 ${count} 款字体`);
+    } catch (e) {
+      showToast(`添加失败：${e?.message || '请重试'}`);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $('addFontDirBtn').onclick = () => void addFontDir();
+  $('newFontDirInput').onkeydown = e => { if (e.key === 'Enter') void addFontDir(); };
+  $('rescanFontsBtn').onclick = async () => {
+    const btn = $('rescanFontsBtn');
+    btn.disabled = true;
+    btn.textContent = '扫描中…';
+    try {
+      const res = await callTool('app_rescan_fonts', {});
+      catalog.fonts = res.fonts || [];
+      catalog.fontInfo = res.fontInfo || catalog.fontInfo;
+      renderFonts();
+      renderFontDirs();
+      showToast(`重新扫描完成，共索引 ${catalog.fonts.length} 款字体`);
+    } catch (e) {
+      showToast(`扫描失败：${e?.message || '请重试'}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '重新扫描';
+    }
+  };
+  $('copyDefaultFontDirBtn').onclick = () => {
+    const dir = catalog.fontInfo?.defaultUserFontDir;
+    if (dir) void window.copyText(dir);
   };
 
   window.addEventListener('message', event => {
@@ -772,7 +1182,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-studio', version: '0.1.2' },
+        appInfo: { name: 'agy-vcp-studio', version: '0.2.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

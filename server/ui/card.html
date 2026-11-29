@@ -406,6 +406,7 @@ html, body {
   let currentCard = null;
   let toastTimer = null;
   const loadedFonts = new Set();
+  const fontFaceCssMap = new Map();
   const vendorState = { katex: null, mermaid: null };
   let paletteStyleEl = null;
 
@@ -557,9 +558,12 @@ html, body {
       const face = new FontFace(family, `url(${dataUrl}) format('${format}')`);
       await face.load();
       document.fonts.add(face);
-      // Also add @font-face rule so inline style references resolve reliably
+      // Also add @font-face rule so inline style references and PNG export resolve reliably
+      const rule = `@font-face{font-family:'${family.replace(/'/g, "\\'")}';src:url(${dataUrl}) format('${format}');font-display:swap;}`;
+      fontFaceCssMap.set(family, rule);
       const st = document.createElement('style');
-      st.textContent = `@font-face{font-family:'${family.replace(/'/g, "\\'")}';src:url(${dataUrl}) format('${format}');font-display:swap;}`;
+      st.dataset.vcpFont = family;
+      st.textContent = rule;
       document.head.appendChild(st);
       reportSize(true);
     } catch (err) {
@@ -678,6 +682,87 @@ html, body {
     return `<span class="vcp-ticket-bars" aria-hidden="true">${widths.map(w => `<i style="width:${w}px"></i>`).join('')}</span>`;
   }
 
+  // ---- Offline 2x Retina PNG renderer (zero CDN, embeds loaded Lanxi fonts) ----
+  async function captureShellToPng(shell, card) {
+    if (!shell) throw new Error('Card not mounted');
+    if (Array.isArray(card?.fonts) && card.fonts.length) {
+      await Promise.all(card.fonts.map(f => loadFont(f)));
+    }
+    if (document.fonts?.ready) {
+      try { await document.fonts.ready; } catch {}
+    }
+    const rect = shell.getBoundingClientRect();
+    const w = Math.max(120, Math.ceil(rect.width));
+    const h = Math.max(48, Math.ceil(rect.height));
+    const pad = 16;
+    const totalW = w + pad * 2;
+    const totalH = h + pad * 2;
+    const theme = shell.dataset.theme || hostTheme || 'light';
+    const bgColor = theme === 'dark' ? '#0e0f14' : '#ece9e2';
+
+    const clone = shell.cloneNode(true);
+    for (const sc of clone.querySelectorAll('script')) sc.remove();
+    const origCanvases = [...shell.querySelectorAll('canvas')];
+    const cloneCanvases = [...clone.querySelectorAll('canvas')];
+    for (let i = 0; i < Math.min(origCanvases.length, cloneCanvases.length); i++) {
+      try {
+        const img = document.createElement('img');
+        img.src = origCanvases[i].toDataURL('image/png');
+        img.width = origCanvases[i].width;
+        img.height = origCanvases[i].height;
+        img.style.cssText = cloneCanvases[i].style.cssText;
+        cloneCanvases[i].replaceWith(img);
+      } catch {}
+    }
+
+    const cs = getComputedStyle(document.documentElement);
+    const varNames = ['--host-fg', '--host-muted', '--host-bg', '--host-surface', '--host-border'];
+    const varDecls = varNames
+      .map(v => { const val = cs.getPropertyValue(v).trim(); return val ? `${v}:${val};` : ''; })
+      .join('');
+
+    const cssParts = [`:root, html, body { ${varDecls} margin:0; padding:0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }`];
+    for (const f of card?.fonts || []) {
+      const rule = fontFaceCssMap.get(f);
+      if (rule) cssParts.push(rule);
+    }
+    for (const st of document.querySelectorAll('style')) {
+      if (st.dataset.vcpFont) continue;
+      const txt = (st.textContent || '').replace(/url\((['"]?)https?:\/\/[^)]+\1\)/gi, 'none');
+      if (txt.trim()) cssParts.push(txt);
+    }
+
+    const xhtml = new XMLSerializer().serializeToString(clone);
+    const safeCss = cssParts.join('\n').replace(/<\/style/gi, '<\\/style');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">` +
+      `<rect width="100%" height="100%" fill="${bgColor}"/>` +
+      `<foreignObject x="0" y="0" width="${totalW}" height="${totalH}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" data-theme="${theme}" style="width:${totalW}px;height:${totalH}px;padding:${pad}px;box-sizing:border-box;background:${bgColor};">` +
+      `<style>${safeCss}</style>${xhtml}</div></foreignObject></svg>`;
+
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      const timer = setTimeout(() => reject(new Error('PNG 渲染超时')), 15000);
+      el.onload = () => { clearTimeout(timer); resolve(el); };
+      el.onerror = () => { clearTimeout(timer); reject(new Error('SVG 栅格化失败')); };
+      el.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+
+    const scale = Math.min(2, 4096 / Math.max(totalW, totalH));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(totalW * scale);
+    canvas.height = Math.round(totalH * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, totalW, totalH);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    return { dataUrl, blob };
+  }
+
   function buildToolbar(card) {
     const bar = document.createElement('div');
     bar.className = 'vcp-toolbar';
@@ -687,11 +772,61 @@ html, body {
     tag.textContent = card.style || card.frame || 'vcp';
     bar.appendChild(tag);
 
+    const pngBtn = document.createElement('button');
+    pngBtn.type = 'button';
+    pngBtn.className = 'vcp-tb-btn';
+    pngBtn.title = '导出 2× 高清 PNG 图片（离线含书法字体）';
+    pngBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="5.8" cy="6.2" r="1.1"/><path d="M2.5 11.5 6.2 8.2l2.6 2.3 1.8-1.6 2.9 2.6"/></svg><span>PNG</span>`;
+    pngBtn.onclick = async () => {
+      pngBtn.disabled = true;
+      showToast('正在生成 2× 高清 PNG…', 4000);
+      try {
+        const shell = appRoot.querySelector('.vcp-shell');
+        const { dataUrl } = await captureShellToPng(shell, card);
+        const res = await callServerTool('app_save_png', { id: card.id, title: card.title, pngBase64: dataUrl });
+        showToast(`已存 PNG：${res.filename}`, 3600);
+      } catch (err) {
+        showToast(`PNG 导出失败：${err.message}`, 3200);
+      } finally {
+        pngBtn.disabled = false;
+      }
+    };
+    bar.appendChild(pngBtn);
+
+    const copyImgBtn = document.createElement('button');
+    copyImgBtn.type = 'button';
+    copyImgBtn.className = 'vcp-tb-btn';
+    copyImgBtn.title = '复制高清卡片图片到剪贴板';
+    copyImgBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-6l2.5-3Z"/><path d="M5.5 3.5V6a.5.5 0 0 1-.5.5H3"/></svg><span>复制图</span>`;
+    copyImgBtn.onclick = async () => {
+      copyImgBtn.disabled = true;
+      showToast('正在生成卡片图片…', 3000);
+      try {
+        const shell = appRoot.querySelector('.vcp-shell');
+        const { dataUrl, blob } = await captureShellToPng(shell, card);
+        if (blob && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            showToast('已复制 2× 高清图到剪贴板', 2800);
+            return;
+          } catch {}
+        }
+        const res = await callServerTool('app_save_png', { id: card.id, title: card.title, pngBase64: dataUrl });
+        try { await navigator.clipboard.writeText(res.path); } catch {}
+        showToast(`剪贴板受限，已存 PNG：${res.filename}`, 3800);
+      } catch (err) {
+        showToast(`复制图片失败：${err.message}`, 3200);
+      } finally {
+        copyImgBtn.disabled = false;
+      }
+    };
+    bar.appendChild(copyImgBtn);
+
     const exportBtn = document.createElement('button');
     exportBtn.type = 'button';
     exportBtn.className = 'vcp-tb-btn';
     exportBtn.title = '导出单文件 HTML（自动内嵌字体）';
-    exportBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.5 8 10.5l3-3"/><path d="M2.5 12.5h11"/></svg><span>导出</span>`;
+    exportBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.5 8 10.5l3-3"/><path d="M2.5 12.5h11"/></svg><span>HTML</span>`;
     exportBtn.onclick = async () => {
       exportBtn.disabled = true;
       try {
@@ -825,7 +960,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-cards', version: '0.1.2' },
+        appInfo: { name: 'agy-vcp-cards', version: '0.2.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

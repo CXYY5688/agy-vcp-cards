@@ -1,4 +1,4 @@
-# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.1.2`
+# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.2.0`
 
 > **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 7 种物理卡片轮廓、4 款原创风格与右侧全高视觉画廊。
 
@@ -22,11 +22,13 @@
 - **内置离线 KaTeX & Mermaid + OKLCH 配色引擎**
   - 仓库已随包附带 MIT 开源的 `katex.min.js`、`katex.min.css`、`auto-render.min.js` 与 `mermaid.min.js`（位于 `assets/vendor/`），离线开箱即用，无需外部 CDN。
   - 内置 `VCPColorEngine`（OKLCH 感知色彩引擎），自动保障 WCAG ≥ 4.5:1 文本对比度。
-- **原生交互与一键导出**
+- **原生交互与双格式一键导出**
   - 支持卡片内联 `<script>` 动效与 `onclick="input('...')"` / `data-vcp-send="..."` 对话回发按钮。
-  - 支持将卡片一键导出为自包含的单文件 HTML（自动内嵌所用字体与色板）。
-- **右侧 VCP 视觉画廊 (`render_page`)**
-  - 在右侧辅助栏全高阅览历史卡片、收藏置顶、浏览 16 种风格图鉴、实时试墨本地字体与修改偏好设置。
+  - 支持 **纯离线 2× 高清 PNG 长图导出与剪贴板复制图**（自动内嵌已加载的本地兰溪字体，零外部 CDN），以及自包含的单文件 HTML 导出。
+- **右侧 VCP 视觉画廊与精细偏好 (`render_page`)**
+  - 全高阅览历史卡片、收藏置顶、浏览 16 种风格图鉴、实时试墨本地字体。
+  - **三档主动出卡频率（克制 / 均衡 / 积极）+ 默认卡型/默认美学风格锁定**，通过生命周期 Hook 下一轮对话即刻生效。
+  - **可视化自定义字体目录管理**：直接在偏好页增删本机字体文件夹、查看路径有效性并一键重新扫描。
 
 ---
 
@@ -99,6 +101,11 @@ agy-vcp-cards/
 ---
 
 ## 更新日志
+
+### `v0.2.0`
+- **01 · 离线 2× 高清 PNG 导出 & 剪贴板复制图**：对话内联卡片悬浮工具条与右侧画廊均新增「PNG」和「复制图」按钮，基于客户端 SVG `foreignObject` + Canvas 2× 渲染（自动内嵌本地 `Lanxi-*` 字体与 Canvas 快照，零外部 CDN），服务端新增 `app_save_png` 校验写入 `exports/*.png`；若宿主沙盒限制剪贴板写图则自动降级落盘并复制路径。
+- **02 · 自定义字体目录可视化管理**：偏好设置页新增「自定义字体目录 (`extraFontDirs`)」面板，支持直接增删本机字体路径、显示路径有效状态、查看/复制内置用户字体目录，以及通过 `app_rescan_fonts` 一键重扫字库。
+- **03 · 出卡频率三档 + 偏好风格锁定**：主动视觉出卡升级为「克制 / 均衡 / 积极」三档，并支持在设置页锁定 16 款默认美学风格 (`defaultStyle`)；`hooks/auto-cards-hook.mjs` 与 `mcp_server.mjs` 全链路联动，修改后下一轮对话即刻生效。
 
 ### `v0.1.2`
 - **修复「主动视觉出卡模式」不灵的问题**：新增跨平台 `hooks.json` 与 `hooks/auto-cards-hook.mjs`，在会话启动、侧边栏切换开关及新实质性提问时实时同步 `autoCards` 与 `defaultFrame` 偏好（关闭时零 Token 消耗）。

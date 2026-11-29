@@ -86,10 +86,10 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
     return map;
   }
 
-  function listUniqueFonts() {
+  function listUniqueFonts(force = false) {
     const seenFiles = new Set();
     const list = [];
-    for (const entry of getFontIndex().values()) {
+    for (const entry of getFontIndex(force).values()) {
       if (seenFiles.has(entry.file)) continue;
       seenFiles.add(entry.file);
       list.push({
@@ -99,6 +99,27 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
       });
     }
     return list.sort((a, b) => a.family.localeCompare(b.family, 'zh-CN'));
+  }
+
+  function getFontDiagnostics() {
+    const extraDirs = getExtraFontDirs().map(dir => ({
+      dir,
+      exists: Boolean(dir && existsSync(dir)),
+    }));
+    return {
+      activeDirs: fontSearchDirs(),
+      extraDirs,
+      defaultUserFontDir: join(dataDir, 'fonts'),
+      fontCount: listUniqueFonts(false).length,
+    };
+  }
+
+  function rescanFonts() {
+    const fonts = listUniqueFonts(true);
+    return {
+      fonts,
+      fontInfo: getFontDiagnostics(),
+    };
   }
 
   function detectUsedFonts(html = '') {
@@ -248,11 +269,39 @@ window.input = window.sendPrompt = window.__vcpInput = function(text) {
     return { path: filePath, filename, bytes: Buffer.byteLength(doc, 'utf8') };
   }
 
+  function saveExportedPng({ id, title, pngBase64 } = {}) {
+    const raw = String(pngBase64 || '').replace(/^data:image\/png;base64,/i, '').replace(/\s+/g, '');
+    if (!raw) throw new Error('PNG data is empty');
+    if (raw.length > 28 * 1024 * 1024) throw new Error('PNG payload exceeds 20 MB limit');
+    const buf = Buffer.from(raw, 'base64');
+    // Verify PNG signature (89 50 4E 47 0D 0A 1A 0A)
+    if (
+      buf.length < 16 ||
+      buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47 ||
+      buf[4] !== 0x0d || buf[5] !== 0x0a || buf[6] !== 0x1a || buf[7] !== 0x0a
+    ) {
+      throw new Error('Invalid PNG image payload');
+    }
+    const exportsDir = join(dataDir, 'exports');
+    mkdirSync(exportsDir, { recursive: true });
+    const safeTitle = String(title || 'vcp-card')
+      .replace(/[\\/:*?"<>|\r\n]+/g, '-')
+      .replace(/\s+/g, '-')
+      .slice(0, 48) || 'vcp-card';
+    const filename = `${safeTitle}-${String(id || Date.now()).slice(-6)}.png`;
+    const filePath = join(exportsDir, filename);
+    writeFileSync(filePath, buf);
+    return { path: filePath, filename, bytes: buf.length };
+  }
+
   return {
     listUniqueFonts,
+    getFontDiagnostics,
+    rescanFonts,
     detectUsedFonts,
     fetchFontChunk,
     fetchVendorChunk,
     exportStandaloneHtml,
+    saveExportedPng,
   };
 }

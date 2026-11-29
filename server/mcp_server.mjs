@@ -29,14 +29,38 @@ const STUDIO_URI = 'ui://agy-vcp/studio.html';
 const APP_MIME = 'text/html;profile=mcp-app';
 
 const VALID_FRAMES = ['auto', 'editorial', 'ticket', 'letter', 'polaroid', 'terminal', 'glass-prism', 'raw'];
+const VALID_AUTO_LEVELS = ['conservative', 'balanced', 'proactive'];
 const MAX_UNPINNED_CARDS = 120;
 
 // ---- Persistent state helpers ----
 const DEFAULT_PREFS = {
   autoCards: true,
+  autoCardLevel: 'balanced',
   defaultFrame: 'auto',
+  defaultStyle: 'auto',
   extraFontDirs: [],
 };
+
+function normalizeStylePref(val) {
+  if (typeof val !== 'string') return 'auto';
+  const clean = val.trim().toLowerCase();
+  if (!clean || clean === 'auto') return 'auto';
+  return /^[a-z0-9][a-z0-9_-]{0,58}$/.test(clean) ? clean : 'auto';
+}
+
+function normalizeExtraFontDirs(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim().replace(/^["']+|["']+$/g, '').trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out.slice(0, 24);
+}
 
 function readJsonSafe(file, fallback) {
   try {
@@ -58,8 +82,10 @@ function readPrefs() {
   const raw = readJsonSafe(PREFS_FILE, {});
   return {
     autoCards: typeof raw.autoCards === 'boolean' ? raw.autoCards : DEFAULT_PREFS.autoCards,
+    autoCardLevel: VALID_AUTO_LEVELS.includes(raw.autoCardLevel) ? raw.autoCardLevel : DEFAULT_PREFS.autoCardLevel,
     defaultFrame: VALID_FRAMES.includes(raw.defaultFrame) ? raw.defaultFrame : DEFAULT_PREFS.defaultFrame,
-    extraFontDirs: Array.isArray(raw.extraFontDirs) ? raw.extraFontDirs.filter(s => typeof s === 'string' && s.trim()) : [],
+    defaultStyle: normalizeStylePref(raw.defaultStyle),
+    extraFontDirs: normalizeExtraFontDirs(raw.extraFontDirs),
   };
 }
 
@@ -67,9 +93,11 @@ function updatePrefs(patch = {}) {
   const cur = readPrefs();
   const next = {
     autoCards: typeof patch.autoCards === 'boolean' ? patch.autoCards : cur.autoCards,
+    autoCardLevel: VALID_AUTO_LEVELS.includes(patch.autoCardLevel) ? patch.autoCardLevel : cur.autoCardLevel,
     defaultFrame: VALID_FRAMES.includes(patch.defaultFrame) ? patch.defaultFrame : cur.defaultFrame,
+    defaultStyle: typeof patch.defaultStyle === 'string' ? normalizeStylePref(patch.defaultStyle) : cur.defaultStyle,
     extraFontDirs: Array.isArray(patch.extraFontDirs)
-      ? patch.extraFontDirs.filter(s => typeof s === 'string' && s.trim())
+      ? normalizeExtraFontDirs(patch.extraFontDirs)
       : cur.extraFontDirs,
   };
   writeJsonAtomic(PREFS_FILE, next);
@@ -172,8 +200,11 @@ function buildCardPayload(args = {}, surface = 'inline') {
   const html = String(args.html || '').trim();
   if (!html) throw new Error('html is required');
   const title = String(args.title || '视觉卡片').trim().slice(0, 100);
-  const style = String(args.style || '').trim().slice(0, 60);
   const prefs = readPrefs();
+  const rawStyle = String(args.style || '').trim().slice(0, 60);
+  const style = (!rawStyle || rawStyle === 'auto') && prefs.defaultStyle !== 'auto'
+    ? prefs.defaultStyle
+    : (rawStyle === 'auto' ? '' : rawStyle);
   const frame = inferFrame(args.frame, style, html, prefs.defaultFrame);
   const caption = args.caption ? String(args.caption).trim().slice(0, 140) : '';
   const { paletteCss, paletteMode } = computePalette(args, html);
@@ -296,15 +327,46 @@ const TOOLS = [
     _meta: APP_ONLY_META,
   },
   {
+    name: 'app_save_png',
+    description: 'Save a rendered 2x PNG snapshot of a card to the plugin exports directory.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        title: { type: 'string' },
+        pngBase64: { type: 'string' },
+      },
+      required: ['pngBase64'],
+      additionalProperties: false,
+    },
+    _meta: APP_ONLY_META,
+  },
+  {
     name: 'app_studio_catalog',
-    description: 'Get style catalog, indexed fonts, and user preferences for Studio.',
+    description: 'Get style catalog, indexed fonts, font directory diagnostics, and user preferences for Studio.',
+    inputSchema: { type: 'object', properties: { rescanFonts: { type: 'boolean' } }, additionalProperties: false },
+    _meta: APP_ONLY_META,
+  },
+  {
+    name: 'app_rescan_fonts',
+    description: 'Force rescan all configured local font directories.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     _meta: APP_ONLY_META,
   },
   {
     name: 'app_set_prefs',
     description: 'Update VCP preferences.',
-    inputSchema: { type: 'object', properties: { autoCards: { type: 'boolean' }, defaultFrame: { type: 'string' }, extraFontDirs: { type: 'array', items: { type: 'string' } } }, additionalProperties: false },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        autoCards: { type: 'boolean' },
+        autoCardLevel: { type: 'string', enum: VALID_AUTO_LEVELS },
+        defaultFrame: { type: 'string', enum: VALID_FRAMES },
+        defaultStyle: { type: 'string' },
+        extraFontDirs: { type: 'array', items: { type: 'string' } },
+      },
+      additionalProperties: false,
+    },
     _meta: APP_ONLY_META,
   },
 ];
@@ -425,17 +487,34 @@ function invokeTool(name, args = {}) {
     return { text: `已导出：${out.path}`, structured: out };
   }
 
+  if (name === 'app_save_png') {
+    const card = args.id ? readCards().find(c => c.id === args.id) : null;
+    const out = assets.saveExportedPng({
+      id: card?.id || args.id || Date.now(),
+      title: card?.title || args.title || 'vcp-card',
+      pngBase64: args.pngBase64,
+    });
+    return { text: `已保存 PNG：${out.path}`, structured: out };
+  }
+
   if (name === 'app_studio_catalog') {
     const styles = parseStyleCatalog();
-    const fonts = assets.listUniqueFonts();
+    const fonts = assets.listUniqueFonts(Boolean(args?.rescanFonts));
+    const fontInfo = assets.getFontDiagnostics();
     const prefs = readPrefs();
     const cardCount = readCards().length;
-    return { text: 'catalog loaded', structured: { styles, fonts, prefs, cardCount } };
+    return { text: 'catalog loaded', structured: { styles, fonts, fontInfo, prefs, cardCount } };
+  }
+
+  if (name === 'app_rescan_fonts') {
+    const { fonts, fontInfo } = assets.rescanFonts();
+    return { text: `indexed ${fonts.length} fonts`, structured: { fonts, fontInfo } };
   }
 
   if (name === 'app_set_prefs') {
     const prefs = updatePrefs(args);
-    return { text: 'prefs updated', structured: prefs };
+    const extra = Array.isArray(args?.extraFontDirs) ? assets.rescanFonts() : {};
+    return { text: 'prefs updated', structured: { ...prefs, ...extra } };
   }
 
   throw new Error(`Unknown tool: ${name}`);
@@ -452,7 +531,7 @@ function dispatch(req) {
     return {
       protocolVersion: versions.includes(v) ? v : versions[0],
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'agy-vcp-cards', version: '0.1.2' },
+      serverInfo: { name: 'agy-vcp-cards', version: '0.2.0' },
     };
   }
 
