@@ -159,13 +159,24 @@ function pickGroupPool(style = '', frame = '') {
   if (/botanical|wabi|letter|ink/.test(s)) {
     return ORNAMENT_MOTIFS.filter(m => m.group === 'botanical' || m.group === 'stationery' || m.id === 'cat-paw');
   }
-  if (/neon|aurora|cyber|terminal|prism|bento/.test(s)) {
-    return ORNAMENT_MOTIFS.filter(m => m.group === 'celestial' || m.group === 'whimsy' || m.id === 'paper-plane');
+  if (/neon|aurora|cyber|terminal|prism|bento|vinyl|music|record/.test(s)) {
+    return ORNAMENT_MOTIFS.filter(m => m.group === 'celestial' || m.group === 'whimsy' || m.id === 'paper-plane' || m.id === 'teacup');
+  }
+  if (/receipt|ticket/.test(s)) {
+    return ORNAMENT_MOTIFS.filter(m => m.group === 'stationery' || m.group === 'whimsy');
   }
   if (/maiden|polaroid|pop/.test(s)) {
     return ORNAMENT_MOTIFS.filter(m => m.group === 'whimsy' || m.group === 'botanical' || m.id === 'crescent');
   }
   return ORNAMENT_MOTIFS;
+}
+
+function getSafePlacements(motif, frame = 'editorial') {
+  if (motif?.edgePeek) return ['edge-bottom'];
+  if (frame === 'ticket' || frame === 'receipt') return ['corner-br', 'corner-bl', 'margin-mid-r'];
+  if (frame === 'vinyl') return ['corner-br', 'corner-bl', 'corner-tl'];
+  if (frame === 'letter') return ['corner-br', 'corner-bl', 'margin-mid-r', 'corner-tl'];
+  return ['corner-br', 'corner-bl', 'margin-mid-r', 'corner-tl'];
 }
 
 export function normalizeOrnamentChance(val) {
@@ -208,17 +219,7 @@ export function resolveCardOrnament({ id, style = '', frame = 'editorial', ornam
   const motif = pool[Math.floor(nextRand(rng) * pool.length)] || ORNAMENT_MOTIFS[0];
 
   // Pick a tasteful placement that respects physical frame silhouettes
-  let placements;
-  if (motif.edgePeek) {
-    placements = ['edge-bottom'];
-  } else if (frame === 'ticket') {
-    placements = ['corner-br', 'corner-bl', 'margin-mid-r'];
-  } else if (frame === 'letter') {
-    // Avoid top-right dog-ear fold
-    placements = ['corner-br', 'corner-bl', 'margin-mid-r', 'corner-tl'];
-  } else {
-    placements = ['corner-br', 'corner-bl', 'margin-mid-r', 'corner-tl'];
-  }
+  const placements = getSafePlacements(motif, frame);
   const placement = placements[Math.floor(nextRand(rng) * placements.length)];
 
   // 55% chance (when ornament triggers) to ALSO tuck a delicate inline text-flow vignette inside the card body
@@ -228,6 +229,29 @@ export function resolveCardOrnament({ id, style = '', frame = 'editorial', ornam
     inlineVignette = { id: v.id, name: v.name, svg: v.svg };
   }
 
+  return {
+    id: motif.id,
+    name: motif.name,
+    svg: motif.svg,
+    placement,
+    inlineVignette,
+  };
+}
+
+/**
+ * Non-deterministic serendipitous reroll for interactive "换暗纹" button.
+ */
+export function rerollCardOrnament({ currentId = '', style = '', frame = 'editorial', toNone = false } = {}) {
+  if (toNone) return null;
+  const pool = ORNAMENT_MOTIFS.filter(m => m.id !== currentId);
+  const motif = pool[Math.floor(Math.random() * pool.length)] || ORNAMENT_MOTIFS[0];
+  const placements = getSafePlacements(motif, frame);
+  const placement = placements[Math.floor(Math.random() * placements.length)];
+  let inlineVignette = null;
+  if (Math.random() < 0.55) {
+    const v = INLINE_VIGNETTES[Math.floor(Math.random() * INLINE_VIGNETTES.length)];
+    inlineVignette = { id: v.id, name: v.name, svg: v.svg };
+  }
   return {
     id: motif.id,
     name: motif.name,

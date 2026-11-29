@@ -256,12 +256,19 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
       const stubLabel = escHtml(card.caption || `VCP · ${(card.style || 'TICKET').toUpperCase()} · ${String(card.id || '').slice(-4).toUpperCase()}`);
       const bars = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 1, 2].map(w => `<i style="width:${w}px"></i>`).join('');
       footerHtml = `<div class="vcp-ticket-stub"><span>${stubLabel}</span><span class="vcp-ticket-bars" aria-hidden="true">${bars}</span></div>`;
+    } else if (card.frame === 'receipt') {
+      const stubLabel = escHtml(card.caption || `RECEIPT · ${String(card.id || '').slice(-4).toUpperCase()} · THANK YOU`);
+      const bars = [1, 2, 1, 1, 3, 1, 2, 1, 2, 2, 1, 3, 1, 1, 2, 1].map(w => `<i style="width:${w}px"></i>`).join('');
+      footerHtml = `<div class="vcp-receipt-foot"><span>${stubLabel}</span><span class="vcp-receipt-bars" aria-hidden="true">${bars}</span></div>`;
     } else if (card.caption) {
       footerHtml = `<div class="vcp-frame-caption">${escHtml(card.caption)}</div>`;
     }
     const ornamentHtml = card.ornament?.svg
       ? `<div class="vcp-ornament" data-pos="${String(card.ornament.placement || 'corner-br').replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true">${card.ornament.svg}</div>`
       : '';
+    const shellInnerHtml = card.frame === 'vinyl'
+      ? `<div class="vcp-vinyl-disc" aria-hidden="true"></div><div class="vcp-vinyl-sleeve"><div class="vcp-card-inner">${card.html || ''}</div>${ornamentHtml}${footerHtml}</div>`
+      : `<div class="vcp-card-inner">${card.html || ''}</div>${ornamentHtml}${footerHtml}`;
     const inlineVignetteScript = card.ornament?.inlineVignette?.svg
       ? `\n(function(){var inner=document.querySelector('.vcp-card-inner');if(!inner)return;var ps=[].slice.call(inner.querySelectorAll('p')).filter(function(p){return !p.closest('button,table,pre,code,.mermaid,.katex')&&(p.textContent||'').trim().length>=8;});for(var i=0;i<ps.length;i++){var p=ps[i],n=p.nextElementSibling,par=p.parentElement;if(!n||n.tagName!=='P'||!par)continue;var d=getComputedStyle(par).display;if(d==='grid'||d==='inline-grid')continue;if((d==='flex'||d==='inline-flex')&&getComputedStyle(par).flexDirection.indexOf('column')!==0)continue;var v=document.createElement('div');v.className='vcp-inline-vignette';v.setAttribute('aria-hidden','true');v.innerHTML=${JSON.stringify(card.ornament.inlineVignette.svg)};p.after(v);break;}})();`
       : '';
@@ -282,9 +289,7 @@ ${frameCss}
 <body>
 <div class="export-wrap">
   <div class="vcp-shell" data-frame="${escHtml(card.frame || 'editorial')}" data-theme="${escHtml(card.mode || 'light')}">
-    <div class="vcp-card-inner">${card.html || ''}</div>
-    ${ornamentHtml}
-    ${footerHtml}
+    ${shellInnerHtml}
   </div>
 </div>
 <script>
@@ -297,6 +302,201 @@ window.input = window.sendPrompt = window.__vcpInput = function(text) {
 </html>`;
     writeFileSync(filePath, doc, 'utf8');
     return { path: filePath, filename, bytes: Buffer.byteLength(doc, 'utf8') };
+  }
+
+  function exportAnthologyHtml(cards = [], frameCss = '', { title = 'VCP 收藏手账合订本' } = {}) {
+    if (!Array.isArray(cards) || !cards.length) {
+      throw new Error('没有可合订的卡片');
+    }
+    const exportsDir = join(dataDir, 'exports');
+    mkdirSync(exportsDir, { recursive: true });
+    const escHtml = s => String(s || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+    const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const filename = `VCP-手账合订本-${dateTag}-${Date.now().toString(36).slice(-4)}.html`;
+    const filePath = join(exportsDir, filename);
+
+    const allFonts = [...new Set(cards.flatMap(c => (Array.isArray(c.fonts) ? c.fonts : [])))];
+    const fontCss = buildFontFaceCssForExport(allFonts);
+
+    const scopedPalettes = cards.map(c => {
+      const cid = String(c.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const accentDecl = c.accent && /^#[0-9a-fA-F]{3,8}$/.test(String(c.accent).trim())
+        ? `--vcp-accent: ${String(c.accent).trim()};\n`
+        : '';
+      if (!accentDecl && !c.paletteCss) return '';
+      return `.zine-item[data-cid="${cid}"] .vcp-shell, .zine-item[data-cid="${cid}"] #vcp-root {\n${accentDecl}${c.paletteCss || ''}\n}`;
+    }).filter(Boolean).join('\n');
+
+    const tocHtml = cards.map((c, idx) => {
+      const cid = escHtml(String(c.id || `c_${idx}`));
+      const num = String(idx + 1).padStart(2, '0');
+      const meta = [c.frame, c.style, c.ornament?.name].filter(Boolean).map(escHtml).join(' · ');
+      return `<a class="zine-toc-item" href="#card-${cid}"><span class="zine-toc-num">${num}</span><span class="zine-toc-title">${escHtml(c.title || '视觉卡片')}</span><span class="zine-toc-meta">${meta}</span></a>`;
+    }).join('\n');
+
+    const itemsHtml = cards.map((c, idx) => {
+      const cid = escHtml(String(c.id || `c_${idx}`));
+      const frame = escHtml(c.frame || 'editorial');
+      const mode = escHtml(c.mode || 'light');
+      let footerHtml = '';
+      if (c.frame === 'ticket') {
+        const stubLabel = escHtml(c.caption || `VCP · ${(c.style || 'TICKET').toUpperCase()} · ${String(c.id || '').slice(-4).toUpperCase()}`);
+        const bars = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 1, 2].map(w => `<i style="width:${w}px"></i>`).join('');
+        footerHtml = `<div class="vcp-ticket-stub"><span>${stubLabel}</span><span class="vcp-ticket-bars" aria-hidden="true">${bars}</span></div>`;
+      } else if (c.frame === 'receipt') {
+        const stubLabel = escHtml(c.caption || `RECEIPT · ${String(c.id || '').slice(-4).toUpperCase()} · THANK YOU`);
+        const bars = [1, 2, 1, 1, 3, 1, 2, 1, 2, 2, 1, 3, 1, 1, 2, 1].map(w => `<i style="width:${w}px"></i>`).join('');
+        footerHtml = `<div class="vcp-receipt-foot"><span>${stubLabel}</span><span class="vcp-receipt-bars" aria-hidden="true">${bars}</span></div>`;
+      } else if (c.caption) {
+        footerHtml = `<div class="vcp-frame-caption">${escHtml(c.caption)}</div>`;
+      }
+      const ornamentHtml = c.ornament?.svg
+        ? `<div class="vcp-ornament" data-pos="${String(c.ornament.placement || 'corner-br').replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true">${c.ornament.svg}</div>`
+        : '';
+      const shellBody = c.frame === 'vinyl'
+        ? `<div class="vcp-vinyl-disc" aria-hidden="true"></div><div class="vcp-vinyl-sleeve"><div class="vcp-card-inner">${c.html || ''}</div>${ornamentHtml}${footerHtml}</div>`
+        : `<div class="vcp-card-inner">${c.html || ''}</div>${ornamentHtml}${footerHtml}`;
+      const vigData = c.ornament?.inlineVignette?.svg ? ` data-vignette="${escHtml(c.ornament.inlineVignette.svg)}"` : '';
+      const dateStr = c.createdAt ? new Date(c.createdAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      const searchText = escHtml(`${c.title || ''} ${c.frame || ''} ${c.style || ''} ${c.ornament?.name || ''}`.toLowerCase());
+      return `<article class="zine-item" id="card-${cid}" data-cid="${cid}" data-search="${searchText}"${vigData}>
+  <div class="zine-item-head">
+    <span>NO. ${String(idx + 1).padStart(2, '0')} · ${escHtml(c.title || '视觉卡片')}</span>
+    <span>${escHtml([c.frame, c.style, dateStr].filter(Boolean).join(' · '))}</span>
+  </div>
+  <div class="vcp-shell" data-frame="${frame}" data-theme="${mode}">
+    ${shellBody}
+  </div>
+</article>`;
+    }).join('\n');
+
+    const doc = `<!DOCTYPE html>
+<html lang="zh-CN" data-backdrop="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(title)}</title>
+<style>
+${fontCss}
+${scopedPalettes}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #ece9e1; color: #201e1b;
+  scroll-behavior: smooth;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+html[data-backdrop="dark"] body { background: #0e1017; color: #eceef6; }
+.zine-shell { max-width: 860px; margin: 0 auto; padding: 28px 18px 64px; }
+.zine-header {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;
+  padding-bottom: 16px; border-bottom: 1px solid rgba(120, 114, 102, 0.28); margin-bottom: 18px;
+}
+.zine-kicker { font: 600 10.5px/1 ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.65; margin-bottom: 6px; }
+.zine-title { font-size: 26px; font-weight: 700; margin: 0; line-height: 1.2; }
+.zine-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.zine-search {
+  height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid rgba(120, 114, 102, 0.32);
+  background: rgba(255, 255, 255, 0.72); color: inherit; font-size: 12.5px; outline: none; min-width: 190px;
+}
+html[data-backdrop="dark"] .zine-search { background: rgba(255, 255, 255, 0.08); }
+.zine-btn {
+  height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(120, 114, 102, 0.34);
+  background: transparent; color: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.zine-btn:hover { background: rgba(120, 114, 102, 0.14); }
+.zine-toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 28px; }
+.zine-toc-item {
+  display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 10px;
+  text-decoration: none; color: inherit; border: 1px solid rgba(120, 114, 102, 0.22);
+  background: rgba(255, 255, 255, 0.52); transition: border-color 0.15s ease, transform 0.15s ease;
+}
+html[data-backdrop="dark"] .zine-toc-item { background: rgba(255, 255, 255, 0.04); }
+.zine-toc-item:hover { border-color: #7c5cff; transform: translateY(-1px); }
+.zine-toc-num { font: 700 10px/1 ui-monospace, monospace; opacity: 0.6; }
+.zine-toc-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zine-toc-meta { font-size: 11px; opacity: 0.66; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zine-list { display: flex; flex-direction: column; gap: 32px; }
+.zine-item[hidden] { display: none; }
+.zine-item-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  font: 500 11px/1.2 ui-monospace, monospace; opacity: 0.68; margin-bottom: 8px; padding: 0 4px;
+}
+${frameCss}
+@media print {
+  .zine-tools, .zine-toc { display: none; }
+  .zine-item { break-inside: avoid; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="zine-shell">
+  <header class="zine-header">
+    <div>
+      <div class="zine-kicker">AGY-VCP-CARDS · OFFLINE ANTHOLOGY · ${cards.length} CARDS · ${escHtml(dateTag)}</div>
+      <h1 class="zine-title">${escHtml(title)}</h1>
+    </div>
+    <div class="zine-tools">
+      <input class="zine-search" id="zineSearch" placeholder="过滤标题 / 卡型 / 风格…">
+      <button type="button" class="zine-btn" id="zineThemeBtn">切换深/浅纸底</button>
+      <button type="button" class="zine-btn" onclick="window.print()">打印 / 存 PDF</button>
+    </div>
+  </header>
+  <nav class="zine-toc" id="zineToc">${tocHtml}</nav>
+  <main class="zine-list">${itemsHtml}</main>
+</div>
+<script>
+window.input = window.sendPrompt = window.__vcpInput = function(text) {
+  if (navigator.clipboard) navigator.clipboard.writeText(String(text || '')).catch(function(){});
+  alert('已复制回复内容（手账合订本离线模式）：\\n' + text);
+};
+(function(){
+  var items = [].slice.call(document.querySelectorAll('.zine-item'));
+  items.forEach(function(art){
+    var vig = art.getAttribute('data-vignette');
+    if (!vig) return;
+    var inner = art.querySelector('.vcp-card-inner');
+    if (!inner) return;
+    var ps = [].slice.call(inner.querySelectorAll('p')).filter(function(p){
+      return !p.closest('button,table,pre,code,.mermaid,.katex') && (p.textContent || '').trim().length >= 8;
+    });
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i], n = p.nextElementSibling, par = p.parentElement;
+      if (!n || n.tagName !== 'P' || !par) continue;
+      var d = getComputedStyle(par).display;
+      if (d === 'grid' || d === 'inline-grid') continue;
+      if ((d === 'flex' || d === 'inline-flex') && getComputedStyle(par).flexDirection.indexOf('column') !== 0) continue;
+      var v = document.createElement('div');
+      v.className = 'vcp-inline-vignette';
+      v.setAttribute('aria-hidden', 'true');
+      v.innerHTML = vig;
+      p.after(v);
+      break;
+    }
+  });
+  var search = document.getElementById('zineSearch');
+  if (search) {
+    search.oninput = function(){
+      var q = search.value.trim().toLowerCase();
+      items.forEach(function(art){
+        art.hidden = Boolean(q && (art.getAttribute('data-search') || '').indexOf(q) === -1);
+      });
+    };
+  }
+  var tb = document.getElementById('zineThemeBtn');
+  if (tb) {
+    tb.onclick = function(){
+      var cur = document.documentElement.getAttribute('data-backdrop') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-backdrop', cur);
+    };
+  }
+})();
+</script>
+</body>
+</html>`;
+    writeFileSync(filePath, doc, 'utf8');
+    return { path: filePath, filename, bytes: Buffer.byteLength(doc, 'utf8'), count: cards.length };
   }
 
   function saveExportedPng({ id, title, pngBase64 } = {}) {
@@ -332,6 +532,7 @@ window.input = window.sendPrompt = window.__vcpInput = function(text) {
     fetchFontChunk,
     fetchVendorChunk,
     exportStandaloneHtml,
+    exportAnthologyHtml,
     saveExportedPng,
   };
 }

@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { VCPColorEngine } from './color_engine.mjs';
 import { createAssetResolver } from './fonts.mjs';
-import { listOrnamentMotifs, normalizeOrnamentChance, resolveCardOrnament, VALID_ORNAMENT_CHANCES } from './ornaments.mjs';
+import { listOrnamentMotifs, normalizeOrnamentChance, rerollCardOrnament, resolveCardOrnament, VALID_ORNAMENT_CHANCES } from './ornaments.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, '..');
@@ -29,7 +29,7 @@ const CARD_URI = 'ui://agy-vcp/card.html';
 const STUDIO_URI = 'ui://agy-vcp/studio.html';
 const APP_MIME = 'text/html;profile=mcp-app';
 
-const VALID_FRAMES = ['auto', 'editorial', 'ticket', 'letter', 'polaroid', 'terminal', 'glass-prism', 'raw'];
+const VALID_FRAMES = ['auto', 'editorial', 'ticket', 'receipt', 'letter', 'polaroid', 'vinyl', 'terminal', 'glass-prism', 'raw'];
 const VALID_AUTO_LEVELS = ['conservative', 'balanced', 'proactive'];
 const MAX_UNPINNED_CARDS = 120;
 
@@ -154,7 +154,9 @@ function inferFrame(frameArg, styleArg, html, defaultFramePref = 'auto') {
     return defaultFramePref;
   }
   const s = String(styleArg || '').toLowerCase();
+  if (s.includes('receipt')) return 'receipt';
   if (s.includes('ticket')) return 'ticket';
+  if (s.includes('vinyl') || s.includes('music') || s.includes('record')) return 'vinyl';
   if (s.includes('letter') || s.includes('wabi') || s.includes('framing') || s.includes('botanical')) return 'letter';
   if (s.includes('maiden') || s.includes('polaroid')) return 'polaroid';
   if (s.includes('cyber') || s.includes('brutal')) return 'terminal';
@@ -269,7 +271,7 @@ const APP_ONLY_META = { ui: { visibility: ['app'] } };
 const CARD_PROPS = {
   html: { type: 'string', description: 'Self-contained HTML/CSS/SVG (and optional inline <script>) for the card content. Reference Lanxi-* fonts directly by font-family name; use onclick="input(\'...\')" for interactive chat replies; use $$...$$ for KaTeX math and <div class="mermaid"> for diagrams.' },
   title: { type: 'string', description: 'Short card title shown in the gallery and export filename.' },
-  frame: { type: 'string', enum: VALID_FRAMES, description: 'Physical card silhouette: editorial (magazine paper), ticket (notched stub with tear-line), letter (folded dog-ear stationery), polaroid (gallery frame with washi tape), terminal (chamfered HUD), glass-prism (iridescent Antigravity rim), raw (unframed freeform canvas), or auto.' },
+  frame: { type: 'string', enum: VALID_FRAMES, description: 'Physical card silhouette: editorial (magazine paper), ticket (notched stub with tear-line), receipt (serrated thermal paper receipt), letter (folded dog-ear stationery), polaroid (gallery frame with washi tape), vinyl (matte record sleeve with peeking grooved vinyl disc), terminal (chamfered HUD), glass-prism (iridescent Antigravity rim), raw (unframed freeform canvas), or auto.' },
   style: { type: 'string', description: 'Style slug tag (e.g. editorial-minimal, ink-letter, neon-aurora, ticket-stub, botanical-press, bento-prism).' },
   preset: { type: 'string', description: 'Optional OKLCH VCPColorEngine preset: editorial, chiaroscuro, fauvism, cyberpunk, wabi_sabi, cyber-hacker, jiangnan-scholar, void-prophet, neon-prism, botanical, amber-paper.' },
   mode: { type: 'string', enum: ['auto', 'light', 'dark'], description: 'Color mode for OKLCH preset & export backdrop.' },
@@ -281,7 +283,7 @@ const CARD_PROPS = {
 const TOOLS = [
   {
     name: 'render_card',
-    description: 'Render a rich interactive VCP visual card inline directly inside the chat conversation (best for compact cards <= 550px tall). Supports 7 card silhouettes, 26+ Lanxi calligraphy/serif fonts, OKLCH color presets, KaTeX math, Mermaid diagrams, inline JS/SVG animations, and clickable input("...") chat buttons.',
+    description: 'Render a rich interactive VCP visual card inline directly inside the chat conversation (best for compact cards <= 550px tall). Supports 9 card silhouettes, 26+ Lanxi calligraphy/serif fonts, OKLCH color presets, KaTeX math, Mermaid diagrams, inline JS/SVG animations, and clickable input("...") chat buttons.',
     inputSchema: { type: 'object', properties: CARD_PROPS, required: ['html'], additionalProperties: false },
     _meta: INLINE_META,
   },
@@ -337,6 +339,33 @@ const TOOLS = [
     name: 'app_export_card',
     description: 'Export a card as a self-contained single-file HTML document with embedded fonts.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+    _meta: APP_ONLY_META,
+  },
+  {
+    name: 'app_export_anthology',
+    description: 'Export pinned (or recent) cards bundled into a single offline anthology HTML zine.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        pinnedOnly: { type: 'boolean' },
+        title: { type: 'string' },
+      },
+      additionalProperties: false,
+    },
+    _meta: APP_ONLY_META,
+  },
+  {
+    name: 'app_reroll_ornament',
+    description: 'Reroll or clear the serendipitous ornament for an existing card in place.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        clear: { type: 'boolean' },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
     _meta: APP_ONLY_META,
   },
   {
@@ -505,6 +534,38 @@ function invokeTool(name, args = {}) {
     return { text: `已导出：${out.path}`, structured: out };
   }
 
+  if (name === 'app_export_anthology') {
+    let cards = readCards();
+    const pinnedOnly = args?.pinnedOnly !== false;
+    if (pinnedOnly) cards = cards.filter(c => c.pinned);
+    if (!cards.length) {
+      throw new Error(pinnedOnly ? '暂无已收藏卡片，先给喜欢的卡片点亮 ★ 再合订吧' : '暂无可合订的卡片');
+    }
+    cards.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || String(b.createdAt).localeCompare(String(a.createdAt)));
+    const selected = cards.slice(0, 40);
+    const out = assets.exportAnthologyHtml(selected, extractFrameCssFromCardHtml(), {
+      title: String(args?.title || (pinnedOnly ? 'VCP 收藏手账合订本' : 'VCP 近期卡片合订本')).trim().slice(0, 80),
+    });
+    return { text: `已导出合订本（${out.count} 张）：${out.path}`, structured: out };
+  }
+
+  if (name === 'app_reroll_ornament') {
+    const list = readCards();
+    const card = list.find(c => c.id === args.id);
+    if (!card) throw new Error('Card not found');
+    card.ornament = rerollCardOrnament({
+      currentId: card.ornament?.id || '',
+      style: card.style,
+      frame: card.frame,
+      toNone: Boolean(args.clear),
+    });
+    saveCards(list);
+    return {
+      text: card.ornament ? `已更换暗纹：${card.ornament.name}` : '已清除暗纹',
+      structured: { id: card.id, ornament: card.ornament },
+    };
+  }
+
   if (name === 'app_save_png') {
     const card = args.id ? readCards().find(c => c.id === args.id) : null;
     const out = assets.saveExportedPng({
@@ -550,7 +611,7 @@ function dispatch(req) {
     return {
       protocolVersion: versions.includes(v) ? v : versions[0],
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'agy-vcp-cards', version: '0.3.1' },
+      serverInfo: { name: 'agy-vcp-cards', version: '0.4.0' },
     };
   }
 

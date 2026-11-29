@@ -1,8 +1,17 @@
 {
   "name": "agy-vcp-cards",
   "displayName": "VCP 视觉卡片",
-  "description": "Visual Synesthesia MCP App for Antigravity: render tactile editorial, ticket-stub, folded-letter, polaroid, chamfered-terminal, prism, and freeform interactive HTML cards inline or in the side-pane gallery, with 26+ local calligraphy/serif fonts, OKLCH color engine, offline KaTeX/Mermaid, 2x PNG & single-file HTML export, 3-level auto-card hooks, custom font directory manager, and probabilistic dual-tone paper ornaments.",
-  "version": "0.3.1",
+  "description": "Visual Synesthesia MCP App for Antigravity: render tactile editorial, ticket, serrated receipt, folded-letter, polaroid, vinyl record sleeve, chamfered-terminal, prism, and freeform interactive HTML cards inline or in the side-pane gallery, with 26+ local calligraphy/serif fonts, OKLCH color engine, offline KaTeX/Mermaid, 2x PNG & anthology zine export, 3-level auto-card hooks, and rerollable dual-tone paper ornaments.",
+  "version": "0.4.0",
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "mcp-app",
+    "vcp",
+    "visual-cards",
+    "katex",
+    "mermaid"
+  ],
   "logo": "assets/logo.png",
   "author": {
     "name": "CXYY5688",

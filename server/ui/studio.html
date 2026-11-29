@@ -193,6 +193,24 @@ html, body {
 .vcp-shell[data-frame="terminal"] { background: var(--vcp-base, #0e1118); color: var(--vcp-text-primary, #d7e1ec); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px); box-shadow: inset 0 0 0 1px var(--vcp-border, rgba(110, 198, 255, 0.24)); }
 .vcp-shell[data-frame="glass-prism"] { border-radius: 20px; overflow: hidden; background: var(--vcp-base, var(--surface)); }
 .vcp-shell[data-frame="glass-prism"]::before { content: ""; position: absolute; inset: 0; border-radius: 20px; padding: 1.2px; background: linear-gradient(135deg, rgba(167, 139, 250, 0.55), rgba(242, 197, 92, 0.42), rgba(229, 110, 178, 0.48), rgba(102, 187, 246, 0.48)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; z-index: 4; }
+.vcp-shell[data-frame="receipt"] { --vcp-receipt-bg: var(--vcp-base, #faf8f3); --vcp-receipt-edge: var(--vcp-border, rgba(120, 112, 98, 0.24)); position: relative; padding: 9px 0; background: transparent; color: var(--vcp-text-primary, #211f1c); filter: drop-shadow(0 8px 18px rgba(0,0,0,0.13)); }
+.vcp-shell[data-frame="receipt"][data-theme="dark"] { --vcp-receipt-bg: var(--vcp-base, #181a22); --vcp-receipt-edge: var(--vcp-border, rgba(255,255,255,0.14)); color: var(--vcp-text-primary, #eceef6); }
+.vcp-shell[data-frame="receipt"]::before, .vcp-shell[data-frame="receipt"]::after { content: ""; position: absolute; left: 0; right: 0; height: 9px; pointer-events: none; z-index: 2; background-size: 14px 9px; background-repeat: repeat-x; }
+.vcp-shell[data-frame="receipt"]::before { top: 0; background-image: linear-gradient(135deg, transparent 50%, var(--vcp-receipt-bg) 50%), linear-gradient(225deg, transparent 50%, var(--vcp-receipt-bg) 50%); background-position: 0 0, 7px 0; }
+.vcp-shell[data-frame="receipt"]::after { bottom: 0; background-image: linear-gradient(315deg, transparent 50%, var(--vcp-receipt-bg) 50%), linear-gradient(45deg, transparent 50%, var(--vcp-receipt-bg) 50%); background-position: 0 0, 7px 0; }
+.vcp-shell[data-frame="receipt"] .vcp-card-inner, .vcp-shell[data-frame="receipt"] .vcp-receipt-foot { background: var(--vcp-receipt-bg); border-left: 1px solid var(--vcp-receipt-edge); border-right: 1px solid var(--vcp-receipt-edge); }
+.vcp-shell[data-frame="receipt"] .vcp-receipt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px 12px; border-top: 1.5px dashed var(--vcp-receipt-edge); font: 500 10px/1 ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vcp-text-muted, var(--muted)); }
+.vcp-shell[data-frame="receipt"] .vcp-receipt-bars { display: inline-flex; align-items: center; gap: 2px; height: 18px; opacity: 0.62; }
+.vcp-shell[data-frame="receipt"] .vcp-receipt-bars i { display: block; height: 100%; background: currentColor; border-radius: 1px; }
+.vcp-shell[data-frame="receipt"] .vcp-ornament[data-pos="corner-br"], .vcp-shell[data-frame="receipt"] .vcp-ornament[data-pos="corner-bl"], .vcp-shell[data-frame="receipt"] .vcp-ornament[data-pos="edge-bottom"] { bottom: 58px; }
+.vcp-shell[data-frame="vinyl"] { position: relative; padding-right: 46px; background: transparent; }
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-sleeve { position: relative; z-index: 2; border-radius: 10px; overflow: hidden; background: var(--vcp-base, #f4efe6); color: var(--vcp-text-primary, #221f1c); border: 1px solid var(--vcp-border, rgba(120,112,98,0.24)); box-shadow: 6px 12px 28px -10px rgba(0,0,0,0.28); }
+.vcp-shell[data-frame="vinyl"][data-theme="dark"] .vcp-vinyl-sleeve { background: var(--vcp-base, #171923); color: var(--vcp-text-primary, #eef0f8); border-color: var(--vcp-border, rgba(255,255,255,0.15)); }
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-sleeve::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 6px; z-index: 4; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0.14), rgba(0,0,0,0.14)); }
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-disc { position: absolute; right: 2px; top: 50%; width: min(210px, 76%); aspect-ratio: 1; transform: translateY(-50%); z-index: 1; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 50% 50%, #101116 0 26%, transparent 26.5%), conic-gradient(from 35deg, rgba(255,255,255,0.12) 0deg 26deg, transparent 55deg 185deg, rgba(255,255,255,0.08) 210deg 235deg, transparent 265deg 360deg), repeating-radial-gradient(circle at 50% 50%, #14151b 0 2px, #1e2029 2px 3.6px, #111218 3.6px 5px); box-shadow: 0 10px 26px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.12); transition: transform 0.38s cubic-bezier(0.22,1,0.36,1); }
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-disc::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #111218 0 15%, var(--vcp-accent, #C85A3F) 16% 92%, rgba(255,255,255,0.35) 93% 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.22); }
+.vcp-shell[data-frame="vinyl"]:hover .vcp-vinyl-disc { transform: translate(8px, -50%) rotate(18deg); }
+.vcp-shell[data-frame="vinyl"] .vcp-frame-caption { padding: 7px 20px 11px; border-top: 1px solid var(--vcp-border, rgba(127,127,127,0.18)); font: 500 10px/1 ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
 .vcp-ornament { position: absolute; z-index: 3; pointer-events: none; user-select: none; width: 78px; height: 78px; color: var(--vcp-text-primary, currentColor); opacity: 0.16; }
 .vcp-shell[data-theme="dark"] .vcp-ornament { opacity: 0.21; }
 .vcp-ornament svg { width: 100%; height: 100%; display: block; }
@@ -372,6 +390,7 @@ html, body {
       <div class="row">
         <input class="input" id="galleryQuery" placeholder="搜索卡片标题 / 风格 / 卡型…">
         <button class="btn" id="pinFilterBtn" aria-pressed="false">★ 仅收藏</button>
+        <button class="btn" id="exportAnthologyBtn" title="将星标收藏卡装订导出为离线手账合订本">合订本</button>
       </div>
       <div class="gallery-list" id="galleryList"></div>
     </section>
@@ -385,6 +404,7 @@ html, body {
         </div>
         <div class="row">
           <button class="btn sm" id="viewerPinBtn">★ 收藏</button>
+          <button class="btn sm" id="viewerRerollBtn" title="换一枚纸角暗纹（Shift+点击清除）">换暗纹</button>
           <button class="btn sm" id="viewerCopyPngBtn" title="复制 2× 高清图片到剪贴板">复制图</button>
           <button class="btn sm primary" id="viewerPngBtn" title="导出 2× 高清 PNG 图片">⤓ PNG</button>
           <button class="btn sm" id="viewerExportBtn" title="导出离线单文件 HTML">⤓ HTML</button>
@@ -431,8 +451,10 @@ html, body {
             <option value="auto">智能匹配 (auto)</option>
             <option value="editorial">精装杂志 (editorial)</option>
             <option value="ticket">复古票根 (ticket)</option>
+            <option value="receipt">热敏小票 (receipt)</option>
             <option value="letter">折角笺信 (letter)</option>
             <option value="polaroid">拍立得 (polaroid)</option>
+            <option value="vinyl">黑胶唱套 (vinyl)</option>
             <option value="terminal">精密终端 (terminal)</option>
             <option value="glass-prism">反重力棱镜 (glass-prism)</option>
             <option value="raw">自由画布 (raw)</option>
@@ -726,7 +748,8 @@ html, body {
     const inner = document.createElement('div');
     inner.className = 'vcp-card-inner';
     inner.innerHTML = card.html || '';
-    shell.appendChild(inner);
+
+    let footerEl = null;
     if (card.frame === 'ticket') {
       const stub = document.createElement('div');
       stub.className = 'vcp-ticket-stub';
@@ -734,14 +757,40 @@ html, body {
       label.textContent = card.caption || `VCP · ${(card.style || 'TICKET').toUpperCase()} · ${String(card.id || '').slice(-4).toUpperCase()}`;
       stub.appendChild(label);
       stub.insertAdjacentHTML('beforeend', makeTicketBarcode());
-      shell.appendChild(stub);
+      footerEl = stub;
+    } else if (card.frame === 'receipt') {
+      const foot = document.createElement('div');
+      foot.className = 'vcp-receipt-foot';
+      const label = document.createElement('span');
+      label.textContent = card.caption || `RECEIPT · ${String(card.id || '').slice(-4).toUpperCase()} · THANK YOU`;
+      foot.appendChild(label);
+      const wideBars = [1, 2, 1, 1, 3, 1, 2, 1, 2, 2, 1, 3, 1, 1, 2, 1].map(w => `<i style="width:${w}px"></i>`).join('');
+      foot.insertAdjacentHTML('beforeend', `<span class="vcp-receipt-bars" aria-hidden="true">${wideBars}</span>`);
+      footerEl = foot;
     } else if (card.caption) {
       const cap = document.createElement('div');
       cap.className = 'vcp-frame-caption';
       cap.style.padding = '8px 18px 12px';
       cap.textContent = card.caption;
-      shell.appendChild(cap);
+      footerEl = cap;
     }
+
+    let ornamentHost = shell;
+    if (card.frame === 'vinyl') {
+      const disc = document.createElement('div');
+      disc.className = 'vcp-vinyl-disc';
+      disc.setAttribute('aria-hidden', 'true');
+      const sleeve = document.createElement('div');
+      sleeve.className = 'vcp-vinyl-sleeve';
+      sleeve.appendChild(inner);
+      if (footerEl) sleeve.appendChild(footerEl);
+      shell.append(disc, sleeve);
+      ornamentHost = sleeve;
+    } else {
+      shell.appendChild(inner);
+      if (footerEl) shell.appendChild(footerEl);
+    }
+
     $('viewerStage').replaceChildren(shell);
     for (const oldScript of [...inner.querySelectorAll('script')]) {
       if (oldScript.src) { oldScript.remove(); continue; }
@@ -749,7 +798,7 @@ html, body {
       live.textContent = `try{\n${oldScript.textContent || ''}\n}catch(e){console.warn(e);}`;
       oldScript.replaceWith(live);
     }
-    applyViewerOrnament(shell, inner, card);
+    applyViewerOrnament(ornamentHost, inner, card);
     switchTab('viewer');
     if (Array.isArray(card.fonts)) {
       for (const f of card.fonts) void loadFont(f);
@@ -1075,6 +1124,29 @@ html, body {
     $('pinFilterBtn').classList.toggle('primary', pinOnly);
     void renderGallery();
   };
+  $('exportAnthologyBtn').onclick = async () => {
+    const btn = $('exportAnthologyBtn');
+    btn.disabled = true;
+    btn.textContent = '装订中…';
+    try {
+      let r;
+      try {
+        r = await callTool('app_export_anthology', { pinnedOnly: true });
+      } catch (e) {
+        if (!pinOnly && /暂无已收藏卡片/.test(e?.message || '')) {
+          r = await callTool('app_export_anthology', { pinnedOnly: false });
+        } else {
+          throw e;
+        }
+      }
+      showToast(`已合订 ${r.count} 张卡：${r.filename}`, 3800);
+    } catch (e) {
+      showToast(e?.message || '合订失败', 3200);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '合订本';
+    }
+  };
   $('backGalleryBtn').onclick = () => switchTab('gallery');
   $('viewerPinBtn').onclick = async () => {
     if (!activeCard) return;
@@ -1082,6 +1154,28 @@ html, body {
     activeCard.pinned = r.pinned;
     $('viewerPinBtn').textContent = activeCard.pinned ? '★ 已收藏' : '☆ 收藏';
     void renderGallery();
+  };
+  $('viewerRerollBtn').onclick = async e => {
+    if (!activeCard) return;
+    const btn = $('viewerRerollBtn');
+    btn.disabled = true;
+    try {
+      const r = await callTool('app_reroll_ornament', { id: activeCard.id, clear: Boolean(e.shiftKey) });
+      activeCard.ornament = r.ornament || null;
+      const stage = $('viewerStage');
+      const shell = stage.querySelector('.vcp-shell');
+      const inner = stage.querySelector('.vcp-card-inner');
+      const host = (activeCard.frame === 'vinyl' && shell?.querySelector('.vcp-vinyl-sleeve')) || shell;
+      for (const old of stage.querySelectorAll('.vcp-ornament, .vcp-inline-vignette')) old.remove();
+      if (host && activeCard.ornament) applyViewerOrnament(host, inner, activeCard);
+      $('viewerBadge').textContent = `${activeCard.frame}${activeCard.style ? ' · ' + activeCard.style : ''}${activeCard.ornament?.name ? ' · ' + activeCard.ornament.name : ''}`;
+      void renderGallery();
+      showToast(activeCard.ornament ? `已换暗纹：${activeCard.ornament.name}` : '已清除暗纹', 2200);
+    } catch (err) {
+      showToast(`换暗纹失败：${err?.message || '请重试'}`);
+    } finally {
+      btn.disabled = false;
+    }
   };
   $('viewerExportBtn').onclick = async () => {
     if (!activeCard) return;
@@ -1305,7 +1399,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-studio', version: '0.3.1' },
+        appInfo: { name: 'agy-vcp-studio', version: '0.4.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

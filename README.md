@@ -1,16 +1,33 @@
-# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.3.1`
+# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.4.0`
 
-> **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 7 种物理卡片轮廓、4 款原创风格与右侧全高视觉画廊。
+> **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 9 种物理卡片轮廓、4 款原创风格、纸角暗纹盲盒与右侧全高视觉画廊。
+
+---
+
+## 效果预览
+
+以下均为本插件**实际渲染的 2× 高清 VCP 视觉卡片**（内置兰溪书法字型 · 9 种物理轮廓 · 双色纸角暗纹 · OKLCH 配色）：
+
+<p>
+  <img src="docs/showcase/01-receipt-plan.png" alt="热敏小票 receipt：周日灵感清单" width="49%">
+  <img src="docs/showcase/02-vinyl-aurora.png" alt="黑胶唱套 vinyl：夜航黑胶夜话" width="49%">
+</p>
+<p>
+  <img src="docs/showcase/03-ticket-porcelain.png" alt="复古票根 ticket：青瓷蓝权重阶梯" width="49%">
+  <img src="docs/showcase/04-botanical-letter.png" alt="折角笺信 letter：初冬银杏标本手帖" width="49%">
+</p>
 
 ---
 
 ## 核心特性
 
-- **7 种物理卡片轮廓 (`frame`)**
+- **9 种物理卡片轮廓 (`frame`)**
   - `editorial`（精装杂志纸感）
   - `ticket`（真实半圆咬口 + 虚线穿孔 + 条码副券票根）
+  - `receipt`（上下锯齿切边 + 条形码热敏小票）
   - `letter`（真实折角笺信）
   - `polaroid`（和纸胶带拍立得相框）
+  - `vinyl`（哑光黑胶唱片封套 + 右侧微探反光碟片）
   - `terminal`（八角切角精密 HUD 终端）
   - `glass-prism`（反重力棱镜微光卡）
   - `raw`（无框自由画布）
@@ -24,9 +41,10 @@
 - **内置离线 KaTeX & Mermaid + OKLCH 配色引擎**
   - 仓库已随包附带 MIT 开源的 `katex.min.js`、`katex.min.css`、`auto-render.min.js` 与 `mermaid.min.js`（位于 `assets/vendor/`），离线开箱即用，无需外部 CDN。
   - 内置 `VCPColorEngine`（OKLCH 感知色彩引擎），自动保障 WCAG ≥ 4.5:1 文本对比度。
-- **原生交互与双格式一键导出**
+- **原生交互、原地换暗纹与双格式 / 合订本导出**
   - 支持卡片内联 `<script>` 动效与 `onclick="input('...')"` / `data-vcp-send="..."` 对话回发按钮。
-  - 支持 **纯离线 2× 高清 PNG 长图导出与剪贴板复制图**（自动内嵌已加载的本地兰溪字体，零外部 CDN），以及自包含的单文件 HTML 导出。
+  - **卡片原地「换暗纹」盲盒**：悬停工具条或画廊查看器点击「换暗纹」即可原地重抽 16 款双色暗纹与文间小图（`Shift+点击` 清除）。
+  - 支持 **纯离线 2× 高清 PNG 长图导出与剪贴板复制图**、单文件 HTML 导出，以及画廊一键装订 **★ 收藏手账合订本**（含目录索引、关键词过滤与深浅纸底切换）。
 - **右侧 VCP 视觉画廊与精细偏好 (`render_page`)**
   - 全高阅览历史卡片、收藏置顶、浏览 16 种风格图鉴、实时试墨本地字体。
   - **三档主动出卡频率（克制 / 均衡 / 积极）+ 默认卡型/默认美学风格锁定**，通过生命周期 Hook 下一轮对话即刻生效。
@@ -85,7 +103,8 @@ agy-vcp-cards/
 │       ├── card.html       # 对话内联卡片视图
 │       └── studio.html     # 右侧视觉画廊 / 风格图鉴 / 字体试墨
 ├── styles/                 # 16 款美学风格文档 + 基线/字体索引
-├── docs/                   # 呼吸法 / 编辑美学 / 装帧规范
+├── docs/                   # 呼吸法 / 编辑美学 / 装帧规范 & showcase 效果预览图
+│   └── showcase/           # 实机渲染预览 PNG（供 README 展示）
 ├── rules/AGENTS.md         # 主动出卡与创作准则
 ├── skills/vcp-cards/       # 创作引导技能
 ├── LICENSE                 # MIT 许可证与第三方声明
@@ -104,6 +123,14 @@ agy-vcp-cards/
 ---
 
 ## 更新日志
+
+### `v0.4.0`
+- **新增 2 款高辨识物理卡型 (`receipt` & `vinyl`)**：
+  - `receipt`（锯齿热敏小票）：上下锯齿切边 + 虚线收银条码，适合待办清单、版本发布日志与记账单据；
+  - `vinyl`（黑胶唱片封套）：哑光唱套右侧探出带反光音轨与主题唱标的黑胶碟片（悬停微旋滑出），适合歌单、影评与夜话长卡。
+- **卡片原地「换暗纹」盲盒 (`app_reroll_ornament`)**：内联卡片悬浮条与右侧画廊查看器均新增「换暗纹」按钮，不打扰 AI 即可原地重抽 16 款双色暗纹与文间分隔纹（按住 `Shift` 点击清除）并持久化保存。
+- **星标卡片一键装订「离线手账合订本」 (`app_export_anthology`)**：在右侧画廊点「合订本」即可把收藏卡打包成单文件离线手账册（共享字体内嵌、自动生成目录跳链、关键词过滤、深浅纸底切换与打印存 PDF）。
+- **README 实机效果预览与商店元数据**：`docs/showcase/` 新增 4 张真实无头浏览器 2× 实拍预览图，并完善 `plugin.json` 开源协议与关键词元数据。
 
 ### `v0.3.1`
 - **修复双色暗纹主题色变量错位**：`color_engine.mjs` 补出 `--vcp-accent` 别名，且 `card.html` / `studio.html` / 导出 HTML 均注入 `card.accent` 兜底变量，16 款双色暗纹与文间小图现可准确继承主题强调色。

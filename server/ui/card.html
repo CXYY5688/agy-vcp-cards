@@ -279,6 +279,155 @@ html, body {
   box-shadow: none;
 }
 
+/* 8. Receipt (锯齿热敏小票) */
+.vcp-shell[data-frame="receipt"] {
+  --vcp-receipt-bg: var(--vcp-base, #faf8f3);
+  --vcp-receipt-edge: var(--vcp-border, rgba(120, 112, 98, 0.24));
+  position: relative;
+  padding: 9px 0;
+  background: transparent;
+  color: var(--vcp-text-primary, #211f1c);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.13));
+}
+.vcp-shell[data-frame="receipt"][data-theme="dark"] {
+  --vcp-receipt-bg: var(--vcp-base, #181a22);
+  --vcp-receipt-edge: var(--vcp-border, rgba(255, 255, 255, 0.14));
+  color: var(--vcp-text-primary, #eceef6);
+}
+.vcp-shell[data-frame="receipt"]::before,
+.vcp-shell[data-frame="receipt"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9px;
+  pointer-events: none;
+  z-index: 2;
+  background-size: 14px 9px;
+  background-repeat: repeat-x;
+}
+.vcp-shell[data-frame="receipt"]::before {
+  top: 0;
+  background-image:
+    linear-gradient(135deg, transparent 50%, var(--vcp-receipt-bg) 50%),
+    linear-gradient(225deg, transparent 50%, var(--vcp-receipt-bg) 50%);
+  background-position: 0 0, 7px 0;
+}
+.vcp-shell[data-frame="receipt"]::after {
+  bottom: 0;
+  background-image:
+    linear-gradient(315deg, transparent 50%, var(--vcp-receipt-bg) 50%),
+    linear-gradient(45deg, transparent 50%, var(--vcp-receipt-bg) 50%);
+  background-position: 0 0, 7px 0;
+}
+.vcp-shell[data-frame="receipt"] .vcp-card-inner,
+.vcp-shell[data-frame="receipt"] .vcp-receipt-foot {
+  background: var(--vcp-receipt-bg);
+  border-left: 1px solid var(--vcp-receipt-edge);
+  border-right: 1px solid var(--vcp-receipt-edge);
+}
+.vcp-shell[data-frame="receipt"] .vcp-receipt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px 12px;
+  border-top: 1.5px dashed var(--vcp-receipt-edge);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vcp-text-muted, #6f6a60);
+}
+.vcp-shell[data-frame="receipt"] .vcp-receipt-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  opacity: 0.62;
+}
+.vcp-shell[data-frame="receipt"] .vcp-receipt-bars i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  border-radius: 1px;
+}
+.vcp-shell[data-frame="receipt"] .vcp-ornament[data-pos="corner-br"],
+.vcp-shell[data-frame="receipt"] .vcp-ornament[data-pos="corner-bl"],
+.vcp-shell[data-frame="receipt"] .vcp-ornament[data-pos="edge-bottom"] {
+  bottom: 58px;
+}
+
+/* 9. Vinyl (黑胶唱片封套 · 右侧微探黑胶碟) */
+.vcp-shell[data-frame="vinyl"] {
+  position: relative;
+  padding-right: 46px;
+  background: transparent;
+}
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-sleeve {
+  position: relative;
+  z-index: 2;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--vcp-base, #f4efe6);
+  color: var(--vcp-text-primary, #221f1c);
+  border: 1px solid var(--vcp-border, rgba(120, 112, 98, 0.24));
+  box-shadow: 6px 12px 28px -10px rgba(0, 0, 0, 0.28);
+}
+.vcp-shell[data-frame="vinyl"][data-theme="dark"] .vcp-vinyl-sleeve {
+  background: var(--vcp-base, #171923);
+  color: var(--vcp-text-primary, #eef0f8);
+  border-color: var(--vcp-border, rgba(255, 255, 255, 0.15));
+  box-shadow: 8px 14px 32px -10px rgba(0, 0, 0, 0.56);
+}
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-sleeve::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.14));
+}
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-disc {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: min(210px, 76%);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, #101116 0 26%, transparent 26.5%),
+    conic-gradient(from 35deg, rgba(255, 255, 255, 0.12) 0deg 26deg, transparent 55deg 185deg, rgba(255, 255, 255, 0.08) 210deg 235deg, transparent 265deg 360deg),
+    repeating-radial-gradient(circle at 50% 50%, #14151b 0 2px, #1e2029 2px 3.6px, #111218 3.6px 5px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vcp-shell[data-frame="vinyl"] .vcp-vinyl-disc::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #111218 0 15%, var(--vcp-accent, #C85A3F) 16% 92%, rgba(255, 255, 255, 0.35) 93% 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+.vcp-shell[data-frame="vinyl"]:hover .vcp-vinyl-disc {
+  transform: translate(8px, -50%) rotate(18deg);
+}
+.vcp-shell[data-frame="vinyl"] .vcp-frame-caption {
+  padding: 7px 20px 11px;
+  border-top: 1px solid var(--vcp-border, rgba(127, 127, 127, 0.18));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 /* Serendipitous paper ornaments & inline text-flow vignettes */
 .vcp-ornament {
   position: absolute;
@@ -807,6 +956,31 @@ html, body {
     tag.textContent = card.style || card.frame || 'vcp';
     bar.appendChild(tag);
 
+    const rerollBtn = document.createElement('button');
+    rerollBtn.type = 'button';
+    rerollBtn.className = 'vcp-tb-btn';
+    rerollBtn.title = '原地换一枚暗纹小装饰（按住 Shift 点击清除）';
+    rerollBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5.5A5.2 5.2 0 0 0 3.7 4.4M3 2.5v2.6h2.6"/><path d="M3 10.5a5.2 5.2 0 0 0 9.3 1.1M13 13.5v-2.6h-2.6"/></svg><span>换暗纹</span>`;
+    rerollBtn.onclick = async e => {
+      rerollBtn.disabled = true;
+      try {
+        const res = await callServerTool('app_reroll_ornament', { id: card.id, clear: Boolean(e.shiftKey) });
+        card.ornament = res.ornament || null;
+        const shell = appRoot.querySelector('.vcp-shell');
+        const inner = appRoot.querySelector('.vcp-card-inner');
+        const mountTarget = (card.frame === 'vinyl' && shell?.querySelector('.vcp-vinyl-sleeve')) || shell;
+        for (const old of appRoot.querySelectorAll('.vcp-ornament, .vcp-inline-vignette')) old.remove();
+        if (mountTarget && card.ornament) applyCardOrnament(mountTarget, inner, card);
+        reportSize(true);
+        showToast(card.ornament ? `已换暗纹：${card.ornament.name}` : '已清除暗纹', 2200);
+      } catch (err) {
+        showToast(`换暗纹失败：${err.message}`);
+      } finally {
+        rerollBtn.disabled = false;
+      }
+    };
+    bar.appendChild(rerollBtn);
+
     const pngBtn = document.createElement('button');
     pngBtn.type = 'button';
     pngBtn.className = 'vcp-tb-btn';
@@ -952,8 +1126,8 @@ html, body {
     const inner = document.createElement('div');
     inner.className = 'vcp-card-inner';
     inner.innerHTML = card.html || '';
-    shell.appendChild(inner);
 
+    let footerEl = null;
     if (card.frame === 'ticket') {
       const stub = document.createElement('div');
       stub.className = 'vcp-ticket-stub';
@@ -961,17 +1135,42 @@ html, body {
       label.textContent = card.caption || `VCP · ${(card.style || 'TICKET').toUpperCase()} · ${String(card.id || '').slice(-4).toUpperCase()}`;
       stub.appendChild(label);
       stub.insertAdjacentHTML('beforeend', makeTicketBarcode());
-      shell.appendChild(stub);
+      footerEl = stub;
+    } else if (card.frame === 'receipt') {
+      const foot = document.createElement('div');
+      foot.className = 'vcp-receipt-foot';
+      const label = document.createElement('span');
+      label.textContent = card.caption || `RECEIPT · ${String(card.id || '').slice(-4).toUpperCase()} · THANK YOU`;
+      foot.appendChild(label);
+      const wideBars = [1, 2, 1, 1, 3, 1, 2, 1, 2, 2, 1, 3, 1, 1, 2, 1].map(w => `<i style="width:${w}px"></i>`).join('');
+      foot.insertAdjacentHTML('beforeend', `<span class="vcp-receipt-bars" aria-hidden="true">${wideBars}</span>`);
+      footerEl = foot;
     } else if (card.caption) {
       const cap = document.createElement('div');
       cap.className = 'vcp-frame-caption';
       cap.textContent = card.caption;
-      shell.appendChild(cap);
+      footerEl = cap;
+    }
+
+    let ornamentHost = shell;
+    if (card.frame === 'vinyl') {
+      const disc = document.createElement('div');
+      disc.className = 'vcp-vinyl-disc';
+      disc.setAttribute('aria-hidden', 'true');
+      const sleeve = document.createElement('div');
+      sleeve.className = 'vcp-vinyl-sleeve';
+      sleeve.appendChild(inner);
+      if (footerEl) sleeve.appendChild(footerEl);
+      shell.append(disc, sleeve);
+      ornamentHost = sleeve;
+    } else {
+      shell.appendChild(inner);
+      if (footerEl) shell.appendChild(footerEl);
     }
 
     appRoot.replaceChildren(shell, buildToolbar(card));
     executeCardScripts(inner);
-    applyCardOrnament(shell, inner, card);
+    applyCardOrnament(ornamentHost, inner, card);
     reportSize(true);
 
     // Load referenced Lanxi / local fonts asynchronously in parallel (max 4 concurrent)
@@ -1037,7 +1236,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-cards', version: '0.3.1' },
+        appInfo: { name: 'agy-vcp-cards', version: '0.4.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

@@ -1,13 +1,13 @@
 ---
 name: vcp-cards
-description: Craft tactile, high-aesthetic interactive VCP visual cards in Antigravity via the agy-vcp-cards_vcp MCP App (7 physical silhouettes, 16 styles, 26+ Lanxi calligraphy/serif fonts, OKLCH VCPColorEngine, KaTeX, Mermaid, clickable input() chat bridge, and side-pane Visual Gallery). Use whenever creating rich visual cards, illustrated letters, tickets, Bento summaries, interactive widgets, or opening the VCP Visual Gallery.
+description: Craft tactile, high-aesthetic interactive VCP visual cards in Antigravity via the agy-vcp-cards_vcp MCP App (9 physical silhouettes including serrated receipt and vinyl record sleeve, 16 styles, 26+ Lanxi calligraphy/serif fonts, OKLCH VCPColorEngine, KaTeX, Mermaid, clickable input() chat bridge, anthology zine export, and side-pane Visual Gallery). Use whenever creating rich visual cards, illustrated letters, tickets, receipts, vinyl mood cards, Bento summaries, interactive widgets, or opening the VCP Visual Gallery.
 ---
 
 # VCP 视觉通感卡片创作指南 (`vcp-cards`)
 
 ## 1. 先感受，再落笔（三步呼吸法）
 动笔前只问三件事，想好直接画，不在思考里写冗长草稿：
-1. **材质与轮廓**：这段回复像精装杂志（`editorial`）、实体票根（`ticket`）、折角笺信（`letter`）、拍立得相纸（`polaroid`）、精密终端（`terminal`）、反重力棱镜（`glass-prism`），还是自由异形画布（`raw`）？
+1. **材质与轮廓**：这段回复像精装杂志（`editorial`）、实体票根（`ticket`）、锯齿热敏小票（`receipt`）、折角笺信（`letter`）、拍立得相纸（`polaroid`）、黑胶唱套（`vinyl`）、精密终端（`terminal`）、反重力棱镜（`glass-prism`），还是自由异形画布（`raw`）？
 2. **光与色彩**：晨光冷白、暖纸烛火、鼠尾草博物，还是深靛星云？可用 `preset`（`editorial` / `chiaroscuro` / `fauvism` / `cyberpunk` / `wabi_sabi` / `neon-prism` / `botanical` / `amber-paper`）或 `accent="#HEX"` 让 OKLCH 色彩引擎自动生成 WCAG ≥ 4.5:1 的 `--vcp-*` 变量，也可手写精准色板。
 3. **主角与克制**：主角清晰吗？文字高对比可读吗？删掉装饰还成立吗？
 

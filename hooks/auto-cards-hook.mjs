@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-const VALID_FRAMES = ['auto', 'editorial', 'ticket', 'letter', 'polaroid', 'terminal', 'glass-prism', 'raw'];
+const VALID_FRAMES = ['auto', 'editorial', 'ticket', 'receipt', 'letter', 'polaroid', 'vinyl', 'terminal', 'glass-prism', 'raw'];
 const VALID_LEVELS = ['conservative', 'balanced', 'proactive'];
 const VALID_ORNAMENT_CHANCES = [0, 35, 60, 100];
 const MAX_STATE_CONVERSATIONS = 40;
