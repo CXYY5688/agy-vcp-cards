@@ -278,6 +278,41 @@ html, body {
   border: none;
   box-shadow: none;
 }
+
+/* Serendipitous paper ornaments & inline text-flow vignettes */
+.vcp-ornament {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  width: 78px;
+  height: 78px;
+  color: var(--vcp-text-primary, currentColor);
+  opacity: 0.16;
+}
+.vcp-shell[data-theme="dark"] .vcp-ornament { opacity: 0.21; }
+.vcp-ornament svg { width: 100%; height: 100%; display: block; }
+.vcp-ornament[data-pos="corner-br"] { right: 14px; bottom: 12px; }
+.vcp-ornament[data-pos="corner-bl"] { left: 14px; bottom: 12px; transform: scaleX(-1); }
+.vcp-ornament[data-pos="corner-tl"] { left: 14px; top: 12px; width: 60px; height: 60px; opacity: 0.12; }
+.vcp-ornament[data-pos="margin-mid-r"] { right: 10px; top: 50%; transform: translateY(-50%) rotate(-6deg); width: 68px; height: 68px; opacity: 0.14; }
+.vcp-ornament[data-pos="edge-bottom"] { right: 24px; bottom: -2px; width: 82px; height: 54px; opacity: 0.22; }
+.vcp-shell[data-frame="ticket"] .vcp-ornament[data-pos="corner-br"],
+.vcp-shell[data-frame="ticket"] .vcp-ornament[data-pos="corner-bl"] { bottom: 52px; }
+.vcp-shell[data-frame="ticket"] .vcp-ornament[data-pos="edge-bottom"] { bottom: 40px; }
+.vcp-shell[data-frame="polaroid"] .vcp-ornament[data-pos="corner-br"],
+.vcp-shell[data-frame="polaroid"] .vcp-ornament[data-pos="corner-bl"] { bottom: 38px; right: 18px; }
+.vcp-inline-vignette {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 0;
+  opacity: 0.36;
+  pointer-events: none;
+  user-select: none;
+  color: var(--vcp-text-primary, currentColor);
+}
+.vcp-inline-vignette svg { width: 156px; height: 18px; display: block; }
 /*FRAME_CSS_END*/
 
 /* Hover action pill */
@@ -851,6 +886,43 @@ html, body {
     return bar;
   }
 
+  function applyCardOrnament(shell, inner, card) {
+    const orn = card?.ornament;
+    if (!orn) return;
+    if (orn.svg) {
+      const el = document.createElement('div');
+      el.className = 'vcp-ornament';
+      el.dataset.pos = orn.placement || 'corner-br';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = orn.svg;
+      shell.appendChild(el);
+    }
+    if (orn.inlineVignette?.svg && inner) {
+      // Safely place one delicate mini-vignette between vertical sibling paragraphs (never inside grid/flex rows or buttons)
+      const paragraphs = [...inner.querySelectorAll('p')].filter(p =>
+        !p.closest('button, table, pre, code, .mermaid, .katex') && (p.textContent || '').trim().length >= 8
+      );
+      for (const p of paragraphs) {
+        const next = p.nextElementSibling;
+        if (!next || next.tagName !== 'P') continue;
+        const parent = p.parentElement;
+        if (!parent) continue;
+        const disp = getComputedStyle(parent).display;
+        if (disp === 'grid' || disp === 'inline-grid') continue;
+        if (disp === 'flex' || disp === 'inline-flex') {
+          const dir = getComputedStyle(parent).flexDirection;
+          if (!dir.startsWith('column')) continue;
+        }
+        const vig = document.createElement('div');
+        vig.className = 'vcp-inline-vignette';
+        vig.setAttribute('aria-hidden', 'true');
+        vig.innerHTML = orn.inlineVignette.svg;
+        p.after(vig);
+        break;
+      }
+    }
+  }
+
   async function renderCard(payload) {
     if (!payload) return;
     let card = payload;
@@ -895,6 +967,7 @@ html, body {
 
     appRoot.replaceChildren(shell, buildToolbar(card));
     executeCardScripts(inner);
+    applyCardOrnament(shell, inner, card);
     reportSize(true);
 
     // Load referenced Lanxi / local fonts asynchronously in parallel (max 4 concurrent)
@@ -960,7 +1033,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-cards', version: '0.2.0' },
+        appInfo: { name: 'agy-vcp-cards', version: '0.3.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

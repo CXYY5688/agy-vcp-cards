@@ -21,5 +21,5 @@ description: Craft tactile, high-aesthetic interactive VCP visual cards in Antig
 - **交互回发**：卡片内按钮写 `onclick="input('继续展开第二点')"` 或 `data-vcp-send="继续展开第二点"`，点击会直接把消息发送到当前对话。
 - **数学与图表**：公式直接写 `$$E = mc^2$$` 或 `\(a^2+b^2=c^2\)`（自动加载本地 KaTeX）；流程图写 `<div class="mermaid">graph LR; A-->B</div>`（自动加载本地 Mermaid）。
 - **脚本与动画**：内联 `<script>` 原生可执行（适合 Canvas 粒子、滑块计算器、切换 Tab），但不要请求外部 CDN，也不要在根容器使用 `100vh` / `height: 100%`（否则影响内联自适应高度）。
-- **无 Emoji**：装饰图标用精致内联 SVG（必带 `viewBox` 与宽高）或干脆留白。
+- **无 Emoji 与偶遇微插画**：禁止 Emoji；当偏好允许小装饰时，引擎会按概率自动在卡片角落、纸边或段落间印上 16 款淡雅双色暗纹，创作时也可随缘在文字内容旁点缀 1 枚契合语境的精致细线 SVG 小插画（必带 `viewBox` 与宽高，如银杏叶标尺、热茶烟、弯月、小猫剪影等），有时带、有时纯留白，保持惊喜感与呼吸感。
 - **不重复输出**：卡片里已呈现的正文，聊天回复里不要再复述一遍，补 1–2 句自然衔接的话即可。

@@ -1,4 +1,4 @@
-# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.2.0`
+# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.3.0`
 
 > **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 7 种物理卡片轮廓、4 款原创风格与右侧全高视觉画廊。
 
@@ -17,6 +17,8 @@
 - **16 套美学风格库 (`styles/`)**
   - 完整保留蓝汐 12 款经典风格：`editorial-minimal`、`ink-letter`、`wabi-sabi`、`header-framing`、`porcelain-data`、`wire-news`、`warm-minimal`、`cyberpunk-neon`、`brutalism`、`y2k-glass`、`pop-flat`、`maiden-diary`。
   - 新增 4 款原创风格：`neon-aurora`、`ticket-stub`、`botanical-press`、`bento-prism`。
+- **纸角暗纹 · 偶遇小装饰系统 (`server/ornaments.mjs`)**
+  - 内置 16 款双色手绘风细线 SVG 暗纹（草木、星月、猫咪、文房）与 6 款文间段落小分隔纹，按可调概率（`0% / 35% / 60% / 100%`）随机出现在卡片四角、纸边探头或正文段落之间，同时联动 AI 在文字旁随缘绘制主题微插画；同一张卡固定种子，回看画廊与导出 PNG/HTML 均原样保留。
 - **零依赖 Node.js MCP App 服务端**
   - 纯原生 Node.js（ESM，推荐 Node 22+ / 24+）实现，无需 `npm install`。
 - **内置离线 KaTeX & Mermaid + OKLCH 配色引擎**
@@ -77,7 +79,8 @@ agy-vcp-cards/
 ├── server/
 │   ├── mcp_server.mjs      # 零依赖 Node MCP App 服务端
 │   ├── color_engine.mjs    # OKLCH VCPColorEngine 色彩引擎
-│   ├── fonts.mjs           # 本地字体/资源发现、分片传输与单文件导出
+│   ├── fonts.mjs           # 本地字体/资源发现、分片传输与 HTML/PNG 导出
+│   ├── ornaments.mjs       # 16 款双色细线暗纹 + 6 款文间小分隔纹概率引擎
 │   └── ui/
 │       ├── card.html       # 对话内联卡片视图
 │       └── studio.html     # 右侧视觉画廊 / 风格图鉴 / 字体试墨
@@ -101,6 +104,11 @@ agy-vcp-cards/
 ---
 
 ## 更新日志
+
+### `v0.3.0`
+- **纸角暗纹 · 偶遇小装饰系统 (`server/ornaments.mjs`)**：内置 16 款双色细线 SVG 图案（银杏、橄榄枝、竹影、卷叶蕨、弯月星、罗盘、星图、行星环、小猫肉垫、探头小猫、热茶烟、纸飞机、波浪邮戳、蘸水羽笔、千纸鹤、云纹）与 6 款正文段落间迷你分隔纹；按卡片 ID 固定种子随机散落于纸角、纸边探头或文字段落之间，自动避让票根咬口与折角，不遮挡阅读或点击。
+- **可视化概率控制与 AI 语境手绘联动**：偏好页新增「偶遇小装饰」四档概率切换（`关闭 0% / 偶尔 35% / 适中 60% / 总是 100%`），通过 Hook 实时同步；开启时 AI 也会随缘在卡片正文旁手绘契合主题的双色微插画，同时支持 `render_card(ornament="cat-paw" | "none")` 定向指定或关闭。
+- **双格式导出保留**：导出 **2× 高清 PNG** 与 **单文件 HTML** 均原样保留该卡片的暗纹与文间小装饰。
 
 ### `v0.2.0`
 - **01 · 离线 2× 高清 PNG 导出 & 剪贴板复制图**：对话内联卡片悬浮工具条与右侧画廊均新增「PNG」和「复制图」按钮，基于客户端 SVG `foreignObject` + Canvas 2× 渲染（自动内嵌本地 `Lanxi-*` 字体与 Canvas 快照，零外部 CDN），服务端新增 `app_save_png` 校验写入 `exports/*.png`；若宿主沙盒限制剪贴板写图则自动降级落盘并复制路径。

@@ -190,6 +190,21 @@ html, body {
 .vcp-shell[data-frame="terminal"] { background: var(--vcp-base, #0e1118); color: var(--vcp-text-primary, #d7e1ec); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px); box-shadow: inset 0 0 0 1px var(--vcp-border, rgba(110, 198, 255, 0.24)); }
 .vcp-shell[data-frame="glass-prism"] { border-radius: 20px; overflow: hidden; background: var(--vcp-base, var(--surface)); }
 .vcp-shell[data-frame="glass-prism"]::before { content: ""; position: absolute; inset: 0; border-radius: 20px; padding: 1.2px; background: linear-gradient(135deg, rgba(167, 139, 250, 0.55), rgba(242, 197, 92, 0.42), rgba(229, 110, 178, 0.48), rgba(102, 187, 246, 0.48)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; z-index: 4; }
+.vcp-ornament { position: absolute; z-index: 3; pointer-events: none; user-select: none; width: 78px; height: 78px; color: var(--vcp-text-primary, currentColor); opacity: 0.16; }
+.vcp-shell[data-theme="dark"] .vcp-ornament { opacity: 0.21; }
+.vcp-ornament svg { width: 100%; height: 100%; display: block; }
+.vcp-ornament[data-pos="corner-br"] { right: 14px; bottom: 12px; }
+.vcp-ornament[data-pos="corner-bl"] { left: 14px; bottom: 12px; transform: scaleX(-1); }
+.vcp-ornament[data-pos="corner-tl"] { left: 14px; top: 12px; width: 60px; height: 60px; opacity: 0.12; }
+.vcp-ornament[data-pos="margin-mid-r"] { right: 10px; top: 50%; transform: translateY(-50%) rotate(-6deg); width: 68px; height: 68px; opacity: 0.14; }
+.vcp-ornament[data-pos="edge-bottom"] { right: 24px; bottom: -2px; width: 82px; height: 54px; opacity: 0.22; }
+.vcp-shell[data-frame="ticket"] .vcp-ornament[data-pos="corner-br"],
+.vcp-shell[data-frame="ticket"] .vcp-ornament[data-pos="corner-bl"] { bottom: 52px; }
+.vcp-shell[data-frame="ticket"] .vcp-ornament[data-pos="edge-bottom"] { bottom: 40px; }
+.vcp-shell[data-frame="polaroid"] .vcp-ornament[data-pos="corner-br"],
+.vcp-shell[data-frame="polaroid"] .vcp-ornament[data-pos="corner-bl"] { bottom: 38px; right: 18px; }
+.vcp-inline-vignette { display: flex; justify-content: center; align-items: center; margin: 8px 0; opacity: 0.36; pointer-events: none; user-select: none; color: var(--vcp-text-primary, currentColor); }
+.vcp-inline-vignette svg { width: 156px; height: 18px; display: block; }
 
 /* Style Atlas */
 .style-grid {
@@ -257,6 +272,7 @@ html, body {
   margin-top: 10px;
   width: 100%;
 }
+.seg.is-4 { grid-template-columns: repeat(4, 1fr); }
 .seg[data-disabled="true"] { opacity: 0.45; pointer-events: none; }
 .seg-btn {
   border: 0;
@@ -428,6 +444,17 @@ html, body {
             <option value="auto">智能匹配 (auto)</option>
           </select>
         </div>
+        <div class="set-divider"></div>
+        <div>
+          <div class="set-title">纸角暗纹 · 偶遇小装饰</div>
+          <div class="set-sub">按概率在角落、纸边或正文段落间印上 16 款淡雅双色细线插画，并联动 AI 在文字旁随缘手绘主题小彩蛋。</div>
+          <div class="seg is-4" id="prefOrnamentGroup" role="group" aria-label="偶遇小装饰概率">
+            <button type="button" class="seg-btn" data-chance="0" aria-pressed="false">关闭 0%</button>
+            <button type="button" class="seg-btn" data-chance="35" aria-pressed="false">偶尔 35%</button>
+            <button type="button" class="seg-btn" data-chance="60" aria-pressed="true">适中 60%</button>
+            <button type="button" class="seg-btn" data-chance="100" aria-pressed="false">总是 100%</button>
+          </div>
+        </div>
       </div>
 
       <div class="set-card">
@@ -465,8 +492,9 @@ html, body {
   let catalog = {
     styles: [],
     fonts: [],
+    ornaments: [],
     fontInfo: { activeDirs: [], extraDirs: [], defaultUserFontDir: '', fontCount: 0 },
-    prefs: { autoCards: true, autoCardLevel: 'balanced', defaultFrame: 'auto', defaultStyle: 'auto', extraFontDirs: [] },
+    prefs: { autoCards: true, autoCardLevel: 'balanced', defaultFrame: 'auto', defaultStyle: 'auto', ornamentChance: 60, extraFontDirs: [] },
   };
   const loadedFonts = new Set();
   const fontFaceCssMap = new Map();
@@ -623,12 +651,48 @@ html, body {
     }
   }
 
+  function applyViewerOrnament(shell, inner, card) {
+    const orn = card?.ornament;
+    if (!orn) return;
+    if (orn.svg) {
+      const el = document.createElement('div');
+      el.className = 'vcp-ornament';
+      el.dataset.pos = orn.placement || 'corner-br';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = orn.svg;
+      shell.appendChild(el);
+    }
+    if (orn.inlineVignette?.svg && inner) {
+      const paragraphs = [...inner.querySelectorAll('p')].filter(p =>
+        !p.closest('button, table, pre, code, .mermaid, .katex') && (p.textContent || '').trim().length >= 8
+      );
+      for (const p of paragraphs) {
+        const next = p.nextElementSibling;
+        if (!next || next.tagName !== 'P') continue;
+        const parent = p.parentElement;
+        if (!parent) continue;
+        const disp = getComputedStyle(parent).display;
+        if (disp === 'grid' || disp === 'inline-grid') continue;
+        if (disp === 'flex' || disp === 'inline-flex') {
+          const dir = getComputedStyle(parent).flexDirection;
+          if (!dir.startsWith('column')) continue;
+        }
+        const vig = document.createElement('div');
+        vig.className = 'vcp-inline-vignette';
+        vig.setAttribute('aria-hidden', 'true');
+        vig.innerHTML = orn.inlineVignette.svg;
+        p.after(vig);
+        break;
+      }
+    }
+  }
+
   async function openCardViewer(cardOrId) {
     const card = typeof cardOrId === 'string' ? await callTool('app_get_card', { id: cardOrId }) : cardOrId;
     activeCard = card;
     $('viewerTab').hidden = false;
     $('viewerTitle').textContent = card.title || '视觉卡片';
-    $('viewerBadge').textContent = `${card.frame}${card.style ? ' · ' + card.style : ''}`;
+    $('viewerBadge').textContent = `${card.frame}${card.style ? ' · ' + card.style : ''}${card.ornament?.name ? ' · ' + card.ornament.name : ''}`;
     $('viewerPinBtn').textContent = card.pinned ? '★ 已收藏' : '☆ 收藏';
 
     if (!paletteStyleEl) { paletteStyleEl = document.createElement('style'); document.head.appendChild(paletteStyleEl); }
@@ -661,6 +725,7 @@ html, body {
       live.textContent = `try{\n${oldScript.textContent || ''}\n}catch(e){console.warn(e);}`;
       oldScript.replaceWith(live);
     }
+    applyViewerOrnament(shell, inner, card);
     switchTab('viewer');
     if (Array.isArray(card.fonts)) {
       for (const f of card.fonts) void loadFont(f);
@@ -686,6 +751,7 @@ html, body {
         </div>
         <div class="g-meta">
           ${c.style ? `<span class="pill">${c.style}</span>` : ''}
+          ${c.ornamentName ? `<span class="pill">${c.ornamentName}</span>` : ''}
           ${(c.fonts || []).slice(0, 2).map(f => `<span class="pill">${f.replace(/^Lanxi-/, '')}</span>`).join('')}
         </div>
         <div class="g-actions">
@@ -870,6 +936,10 @@ html, body {
     $('prefLevelDesc').textContent = isOn ? LEVEL_DESC[level] : '主动出卡已暂停：除非明确要求做卡片，AI 将默认保持纯文字回复。';
     $('prefDefaultFrame').value = p.defaultFrame || 'auto';
     populateStyleSelect();
+    const chance = [0, 35, 60, 100].includes(Number(p.ornamentChance)) ? Number(p.ornamentChance) : 60;
+    for (const b of $('prefOrnamentGroup').querySelectorAll('.seg-btn')) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.chance) === chance));
+    }
     renderFontDirs();
   }
 
@@ -1105,6 +1175,28 @@ html, body {
       sel.disabled = false;
     }
   };
+  for (const btn of $('prefOrnamentGroup').querySelectorAll('.seg-btn')) {
+    btn.onclick = async () => {
+      if (prefSaving) return;
+      const nextChance = Number(btn.dataset.chance);
+      if (![0, 35, 60, 100].includes(nextChance) || Number(catalog.prefs?.ornamentChance) === nextChance) return;
+      const prevChance = catalog.prefs?.ornamentChance ?? 60;
+      prefSaving = true;
+      catalog.prefs = { ...(catalog.prefs || {}), ornamentChance: nextChance };
+      renderPrefs();
+      try {
+        const saved = await callTool('app_set_prefs', { ornamentChance: nextChance });
+        applyPrefsSaveResult(saved);
+        showToast(nextChance === 0 ? '已关闭偶遇小装饰' : `偶遇小装饰概率已设为 ${nextChance}%`);
+      } catch (e) {
+        catalog.prefs = { ...(catalog.prefs || {}), ornamentChance: prevChance };
+        renderPrefs();
+        showToast(`保存失败：${e?.message || '请稍后重试'}`);
+      } finally {
+        prefSaving = false;
+      }
+    };
+  }
   async function addFontDir() {
     const input = $('newFontDirInput');
     const dir = input.value.trim().replace(/^["']+|["']+$/g, '').trim();
@@ -1182,7 +1274,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-studio', version: '0.2.0' },
+        appInfo: { name: 'agy-vcp-studio', version: '0.3.0' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

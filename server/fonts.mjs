@@ -236,6 +236,9 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
     const captionHtml = card.caption
       ? `<div class="vcp-frame-caption">${String(card.caption).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))}</div>`
       : '';
+    const ornamentHtml = card.ornament?.svg
+      ? `<div class="vcp-ornament" data-pos="${String(card.ornament.placement || 'corner-br').replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true">${card.ornament.svg}</div>`
+      : '';
     const doc = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -254,6 +257,7 @@ ${frameCss}
 <div class="export-wrap">
   <div class="vcp-shell" data-frame="${card.frame || 'editorial'}" data-theme="${card.mode || 'light'}">
     <div class="vcp-card-inner">${card.html || ''}</div>
+    ${ornamentHtml}
     ${captionHtml}
   </div>
 </div>

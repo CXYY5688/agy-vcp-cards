@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 
 const VALID_FRAMES = ['auto', 'editorial', 'ticket', 'letter', 'polaroid', 'terminal', 'glass-prism', 'raw'];
 const VALID_LEVELS = ['conservative', 'balanced', 'proactive'];
+const VALID_ORNAMENT_CHANCES = [0, 35, 60, 100];
 const MAX_STATE_CONVERSATIONS = 40;
 
 const DATA_DIR =
@@ -63,11 +64,13 @@ function normalizeStyle(val) {
 
 function readPrefs() {
   const raw = readJsonSafe(PREFS_FILE, {});
+  const rawChance = Number(raw.ornamentChance);
   return {
     autoCards: typeof raw.autoCards === 'boolean' ? raw.autoCards : true,
     autoCardLevel: VALID_LEVELS.includes(raw.autoCardLevel) ? raw.autoCardLevel : 'balanced',
     defaultFrame: VALID_FRAMES.includes(raw.defaultFrame) ? raw.defaultFrame : 'auto',
     defaultStyle: normalizeStyle(raw.defaultStyle),
+    ornamentChance: VALID_ORNAMENT_CHANCES.includes(rawChance) ? rawChance : 60,
   };
 }
 
@@ -114,6 +117,7 @@ function formatPrefsSummary(prefs) {
   const parts = [`频率：${LEVEL_CN[prefs.autoCardLevel] || '均衡'}`];
   parts.push(prefs.defaultFrame === 'auto' ? '默认卡型：auto' : `默认卡型：${prefs.defaultFrame}`);
   if (prefs.defaultStyle !== 'auto') parts.push(`默认风格：${prefs.defaultStyle}`);
+  parts.push(prefs.ornamentChance === 0 ? '小装饰：关闭' : `小装饰：${prefs.ornamentChance}%`);
   return parts.join(' · ');
 }
 
@@ -125,24 +129,28 @@ function buildStatusMessage(prefs, changed = false) {
   const styleRule = prefs.defaultStyle !== 'auto'
     ? `偏好风格已锁定为「${prefs.defaultStyle}」（未临时指定其他风格时优先沿用其色板与气质）。`
     : '';
+  const ornamentRule = prefs.ornamentChance > 0
+    ? `偶遇小装饰已开启（${prefs.ornamentChance}%）：引擎会自动按概率印上暗纹与段间分隔小图；你在写卡片正文时也可随缘在文字旁、标题侧或留白处手绘 1 枚轻盈双色细线 SVG 小插画（标本/小猫/热茶/星月/标尺/涂鸦，偶尔留白更有惊喜感）。`
+    : '偶遇小装饰已关闭：请保持纯洁留白，不额外添加装饰性小插画。';
   const levelRule =
     prefs.autoCardLevel === 'conservative'
       ? '当前为【克制】档：仅在复杂结构化分析、多维对比、公式/流程图、长计划清单或诗文书信创作时主动出卡，常规短问答保持纯文字。'
       : prefs.autoCardLevel === 'proactive'
         ? '当前为【积极】档：除极简确认外，优先用精炼的 agy-vcp-cards_vcp.render_card 承载绝大多数回复，卡片外仅补 1 句导语。'
         : '当前为【均衡】档：凡回复包含结构化总结、方案对比、故障诊断、计划清单、知识科普、公式/流程图、诗文书信或情绪美感，主动调用 agy-vcp-cards_vcp.render_card 呈现（卡外仅补 1–2 句导语，不重复正文）；简单确认或纯命令回执保持纯文字。';
-  return `${prefix} 主动视觉出卡模式：已开启（${formatPrefsSummary(prefs)}）。${levelRule}${styleRule}`;
+  return `${prefix} 主动视觉出卡模式：已开启（${formatPrefsSummary(prefs)}）。${levelRule}${styleRule}${ornamentRule}`;
 }
 
 function buildTurnNudge(prefs) {
   const styleHint = prefs.defaultStyle !== 'auto' ? ` · 锁定风格: ${prefs.defaultStyle}` : '';
+  const ornHint = prefs.ornamentChance > 0 ? ` · 彩蛋小装饰 ${prefs.ornamentChance}%（可随缘在文字旁画 1 枚双色细线小插画或留白）` : '';
   if (prefs.autoCardLevel === 'proactive') {
-    return `[VCP 主动出卡·积极 | 卡型: ${prefs.defaultFrame}${styleHint}] 优先调用 agy-vcp-cards_vcp.render_card 用精炼视觉卡片承载本轮回复（卡外仅补 1 句导语，不复述正文）。`;
+    return `[VCP 主动出卡·积极 | 卡型: ${prefs.defaultFrame}${styleHint}${ornHint}] 优先调用 agy-vcp-cards_vcp.render_card 用精炼视觉卡片承载本轮回复（卡外仅补 1 句导语，不复述正文）。`;
   }
   if (prefs.autoCardLevel === 'conservative') {
-    return `[VCP 主动出卡·克制 | 卡型: ${prefs.defaultFrame}${styleHint}] 仅当本轮内容明显适合结构化对比/深度分析/公式图表/清单/诗文时，调用 agy-vcp-cards_vcp.render_card 呈现；普通短答保持纯文字。`;
+    return `[VCP 主动出卡·克制 | 卡型: ${prefs.defaultFrame}${styleHint}${ornHint}] 仅当本轮内容明显适合结构化对比/深度分析/公式图表/清单/诗文时，调用 agy-vcp-cards_vcp.render_card 呈现；普通短答保持纯文字。`;
   }
-  return `[VCP 主动出卡·均衡 | 卡型: ${prefs.defaultFrame}${styleHint}] 若本轮最终回复包含结构化信息、对比、清单、诊断、科普、公式图表、总结或创意内容，请优先调用 agy-vcp-cards_vcp.render_card 出卡（卡外仅补 1–2 句导语，不重复正文）；简短确认则保持纯文字。`;
+  return `[VCP 主动出卡·均衡 | 卡型: ${prefs.defaultFrame}${styleHint}${ornHint}] 若本轮最终回复包含结构化信息、对比、清单、诊断、科普、公式图表、总结或创意内容，请优先调用 agy-vcp-cards_vcp.render_card 出卡（卡外仅补 1–2 句导语，不重复正文）；简短确认则保持纯文字。`;
 }
 
 function pruneState(map) {
@@ -158,7 +166,7 @@ function main() {
   const convId = String(payload.conversationId || payload.conversation_id || 'default');
   const userInput = String(payload.lastUserInput || payload.last_user_input || '').trim();
   const prefs = readPrefs();
-  const prefSig = `${prefs.autoCards}:${prefs.autoCardLevel}:${prefs.defaultFrame}:${prefs.defaultStyle}`;
+  const prefSig = `${prefs.autoCards}:${prefs.autoCardLevel}:${prefs.defaultFrame}:${prefs.defaultStyle}:${prefs.ornamentChance}`;
   const promptSig = userInput.replace(/\s+/g, ' ').slice(0, 200);
 
   const state = readJsonSafe(STATE_FILE, {});

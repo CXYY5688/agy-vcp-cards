@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { VCPColorEngine } from './color_engine.mjs';
 import { createAssetResolver } from './fonts.mjs';
+import { listOrnamentMotifs, normalizeOrnamentChance, resolveCardOrnament, VALID_ORNAMENT_CHANCES } from './ornaments.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, '..');
@@ -38,6 +39,7 @@ const DEFAULT_PREFS = {
   autoCardLevel: 'balanced',
   defaultFrame: 'auto',
   defaultStyle: 'auto',
+  ornamentChance: 60,
   extraFontDirs: [],
 };
 
@@ -85,6 +87,7 @@ function readPrefs() {
     autoCardLevel: VALID_AUTO_LEVELS.includes(raw.autoCardLevel) ? raw.autoCardLevel : DEFAULT_PREFS.autoCardLevel,
     defaultFrame: VALID_FRAMES.includes(raw.defaultFrame) ? raw.defaultFrame : DEFAULT_PREFS.defaultFrame,
     defaultStyle: normalizeStylePref(raw.defaultStyle),
+    ornamentChance: normalizeOrnamentChance(raw.ornamentChance ?? DEFAULT_PREFS.ornamentChance),
     extraFontDirs: normalizeExtraFontDirs(raw.extraFontDirs),
   };
 }
@@ -96,6 +99,7 @@ function updatePrefs(patch = {}) {
     autoCardLevel: VALID_AUTO_LEVELS.includes(patch.autoCardLevel) ? patch.autoCardLevel : cur.autoCardLevel,
     defaultFrame: VALID_FRAMES.includes(patch.defaultFrame) ? patch.defaultFrame : cur.defaultFrame,
     defaultStyle: typeof patch.defaultStyle === 'string' ? normalizeStylePref(patch.defaultStyle) : cur.defaultStyle,
+    ornamentChance: patch.ornamentChance !== undefined ? normalizeOrnamentChance(patch.ornamentChance) : cur.ornamentChance,
     extraFontDirs: Array.isArray(patch.extraFontDirs)
       ? normalizeExtraFontDirs(patch.extraFontDirs)
       : cur.extraFontDirs,
@@ -212,6 +216,13 @@ function buildCardPayload(args = {}, surface = 'inline') {
   const hasMath = /\$\$[\s\S]+?\$\$|\\\([\s\S]+?\\\)|class\s*=\s*["'][^"']*vcp-math/i.test(html);
   const hasMermaid = /class\s*=\s*["'][^"']*(?:mermaid|language-mermaid)/i.test(html);
   const id = `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const ornament = resolveCardOrnament({
+    id,
+    style,
+    frame,
+    ornamentArg: args.ornament,
+    chance: prefs.ornamentChance,
+  });
   const card = {
     id,
     title,
@@ -224,6 +235,7 @@ function buildCardPayload(args = {}, surface = 'inline') {
     html,
     paletteCss,
     fonts,
+    ornament,
     hasMath,
     hasMermaid,
     surface,
@@ -263,6 +275,7 @@ const CARD_PROPS = {
   mode: { type: 'string', enum: ['auto', 'light', 'dark'], description: 'Color mode for OKLCH preset & export backdrop.' },
   accent: { type: 'string', description: 'Optional hex accent color (e.g. #C85A3F) to anchor a WCAG-verified OKLCH palette.' },
   caption: { type: 'string', description: 'Optional short footer caption (polaroid footnote or ticket stub serial).' },
+  ornament: { type: 'string', description: 'Optional paper ornament override: auto (default probabilistic roll), none, or motif id (ginkgo, olive-sprig, bamboo, fern, crescent, compass, constellation, orbit, cat-paw, cat-peek, teacup, paper-plane, postmark, feather, origami-crane, cloud-scroll).' },
 };
 
 const TOOLS = [
@@ -363,6 +376,7 @@ const TOOLS = [
         autoCardLevel: { type: 'string', enum: VALID_AUTO_LEVELS },
         defaultFrame: { type: 'string', enum: VALID_FRAMES },
         defaultStyle: { type: 'string' },
+        ornamentChance: { type: 'number', enum: VALID_ORNAMENT_CHANCES },
         extraFontDirs: { type: 'array', items: { type: 'string' } },
       },
       additionalProperties: false,
@@ -450,7 +464,11 @@ function invokeTool(name, args = {}) {
       );
     }
     cards.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || String(b.createdAt).localeCompare(String(a.createdAt)));
-    const summaries = cards.map(({ html, paletteCss, ...rest }) => ({ ...rest, htmlLength: (html || '').length }));
+    const summaries = cards.map(({ html, paletteCss, ornament, ...rest }) => ({
+      ...rest,
+      ornamentName: ornament?.name || '',
+      htmlLength: (html || '').length,
+    }));
     return { text: `${summaries.length} cards`, structured: { cards: summaries } };
   }
 
@@ -503,7 +521,8 @@ function invokeTool(name, args = {}) {
     const fontInfo = assets.getFontDiagnostics();
     const prefs = readPrefs();
     const cardCount = readCards().length;
-    return { text: 'catalog loaded', structured: { styles, fonts, fontInfo, prefs, cardCount } };
+    const ornaments = listOrnamentMotifs();
+    return { text: 'catalog loaded', structured: { styles, fonts, fontInfo, prefs, cardCount, ornaments } };
   }
 
   if (name === 'app_rescan_fonts') {
@@ -531,7 +550,7 @@ function dispatch(req) {
     return {
       protocolVersion: versions.includes(v) ? v : versions[0],
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'agy-vcp-cards', version: '0.2.0' },
+      serverInfo: { name: 'agy-vcp-cards', version: '0.3.0' },
     };
   }
 
