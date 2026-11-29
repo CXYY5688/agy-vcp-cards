@@ -3,7 +3,7 @@
   "displayName": "VCP 视觉卡片",
   "description": "Visual Synesthesia MCP App for Antigravity: render tactile editorial, ticket-stub, folded-letter, polaroid, chamfered-terminal, prism, and freeform interactive HTML cards inline or in the side-pane gallery, with 26+ Lanxi calligraphy/serif fonts, OKLCH color engine, KaTeX, Mermaid, interactive input() chat bridge, and single-file HTML export.",
   "version": "0.1.1",
-  "logo": "assets/logo.svg",
+  "logo": "assets/logo.png",
   "author": {
     "name": "CXYY5688",
     "url": "https://github.com/CXYY5688"

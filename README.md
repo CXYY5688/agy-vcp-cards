@@ -67,7 +67,7 @@ agy-vcp-cards/
 ├── plugin.json             # Antigravity 插件清单
 ├── mcp_config.json         # MCP App 服务端入口配置
 ├── assets/
-│   ├── logo.svg            # 插件图标
+│   ├── logo.png            # 插件图标
 │   └── vendor/             # 离线 KaTeX & Mermaid（MIT）
 ├── server/
 │   ├── mcp_server.mjs      # 零依赖 Node MCP App 服务端
