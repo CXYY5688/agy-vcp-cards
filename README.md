@@ -1,4 +1,4 @@
-# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.1.1`
+# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.1.2`
 
 > **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 7 种物理卡片轮廓、4 款原创风格与右侧全高视觉画廊。
 
@@ -66,6 +66,9 @@
 agy-vcp-cards/
 ├── plugin.json             # Antigravity 插件清单
 ├── mcp_config.json         # MCP App 服务端入口配置
+├── hooks.json              # SessionStart / PreInvocation 生命周期偏好同步钩子
+├── hooks/
+│   └── auto-cards-hook.mjs # 实时联动「主动视觉出卡模式」与「默认卡型」偏好
 ├── assets/
 │   ├── logo.png            # 插件图标
 │   └── vendor/             # 离线 KaTeX & Mermaid（MIT）
@@ -92,3 +95,16 @@ agy-vcp-cards/
 - **编辑美学参考**：`docs/EDITORIAL.md` 提炼自 [larashero3-dotcom/lieflat-charts](https://github.com/larashero3-dotcom/lieflat-charts)（PolyForm 非商业许可）。
 - **内置开源库**：[KaTeX](https://github.com/KaTeX/KaTeX)（MIT）、[Mermaid](https://github.com/mermaid-js/mermaid)（MIT）。
 - **本仓库协议**：[MIT License](./LICENSE)。
+
+---
+
+## 更新日志
+
+### `v0.1.2`
+- **修复「主动视觉出卡模式」不灵的问题**：新增跨平台 `hooks.json` 与 `hooks/auto-cards-hook.mjs`，在会话启动、侧边栏切换开关及新实质性提问时实时同步 `autoCards` 与 `defaultFrame` 偏好（关闭时零 Token 消耗）。
+- **修复「默认卡片轮廓」不生效**：`server/mcp_server.mjs` 的 `inferFrame()` 现已正确读取用户设置的 `defaultFrame`。
+- **加固侧边栏偏好开关**：修复窄屏下开关被挤压变形的问题，新增防连点锁定、乐观更新与保存失败自动回滚提示。
+- **强化出卡规则**：更新 `rules/AGENTS.md`，明确懒加载 MCP 调用方式与主动出卡边界。
+
+### `v0.1.1`
+- 首个公开版本：7 种物理卡片轮廓、16 款美学风格、OKLCH 配色引擎、离线 KaTeX/Mermaid、右侧视觉画廊与单文件 HTML 导出。

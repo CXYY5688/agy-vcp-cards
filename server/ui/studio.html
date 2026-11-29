@@ -234,9 +234,10 @@ html, body {
 .set-title { font-weight: 600; font-size: 13.5px; }
 .set-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .switch {
-  width: 38px; height: 22px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--surface-2); position: relative; transition: background 0.18s ease;
+  flex: 0 0 38px; width: 38px; height: 22px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--surface-2); position: relative; transition: background 0.18s ease, opacity 0.16s ease;
 }
+.switch:disabled { opacity: 0.55; cursor: progress; }
 .switch[aria-checked="true"] { background: var(--accent); }
 .switch::after {
   content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px;
@@ -314,16 +315,16 @@ html, body {
         <div class="set-row">
           <div>
             <div class="set-title">主动视觉出卡模式</div>
-            <div class="set-sub">开启后，AI 在适合用视觉承载的回答中主动使用 VCP 卡片；简单一两句对话仍保持纯文字。</div>
+            <div class="set-sub">开启后，通过生命周期 Hook 实时联动 AI，在结构化分析、对比、诊断、清单、科普与诗文回复中主动出卡；切换后下一轮对话即时生效。</div>
           </div>
-          <button class="switch" id="prefAutoCards" role="switch" aria-checked="true"></button>
+          <button type="button" class="switch" id="prefAutoCards" role="switch" aria-checked="true" aria-label="切换主动视觉出卡模式"></button>
         </div>
       </div>
       <div class="set-card">
         <div class="set-row">
           <div>
             <div class="set-title">默认卡片轮廓</div>
-            <div class="set-sub">未指定风格时优先使用的物理卡型。</div>
+            <div class="set-sub">未显式指定卡型时优先使用的物理轮廓，修改后下一轮出卡即刻生效。</div>
           </div>
           <select class="select" id="prefDefaultFrame" style="flex:0 0 150px">
             <option value="auto">智能匹配 (auto)</option>
@@ -697,15 +698,46 @@ html, body {
     const val = $('fontSampleInput').value;
     for (const el of document.querySelectorAll('.f-sample')) el.textContent = val;
   };
+  let prefSaving = false;
   $('prefAutoCards').onclick = async () => {
-    const next = $('prefAutoCards').getAttribute('aria-checked') !== 'true';
-    catalog.prefs = await callTool('app_set_prefs', { autoCards: next });
-    renderPrefs();
-    showToast(next ? '已开启主动视觉出卡' : '已暂停主动视觉出卡');
+    if (prefSaving) return;
+    const btn = $('prefAutoCards');
+    const prev = btn.getAttribute('aria-checked') === 'true';
+    const next = !prev;
+    prefSaving = true;
+    btn.disabled = true;
+    btn.setAttribute('aria-checked', String(next));
+    try {
+      const saved = await callTool('app_set_prefs', { autoCards: next });
+      if (saved && typeof saved.autoCards === 'boolean') catalog.prefs = saved;
+      else catalog.prefs = { ...(catalog.prefs || {}), autoCards: next };
+      renderPrefs();
+      showToast(next ? '已开启主动视觉出卡（下轮生效）' : '已暂停主动视觉出卡（下轮生效）');
+    } catch (e) {
+      btn.setAttribute('aria-checked', String(prev));
+      showToast(`保存失败：${e?.message || '请稍后重试'}`);
+    } finally {
+      prefSaving = false;
+      btn.disabled = false;
+    }
   };
   $('prefDefaultFrame').onchange = async () => {
-    catalog.prefs = await callTool('app_set_prefs', { defaultFrame: $('prefDefaultFrame').value });
-    showToast('默认卡型已更新');
+    const sel = $('prefDefaultFrame');
+    const prev = catalog.prefs?.defaultFrame || 'auto';
+    const next = sel.value;
+    sel.disabled = true;
+    try {
+      const saved = await callTool('app_set_prefs', { defaultFrame: next });
+      if (saved && saved.defaultFrame) catalog.prefs = saved;
+      else catalog.prefs = { ...(catalog.prefs || {}), defaultFrame: next };
+      renderPrefs();
+      showToast(`默认卡型已设为 ${next}`);
+    } catch (e) {
+      sel.value = prev;
+      showToast(`保存失败：${e?.message || '请稍后重试'}`);
+    } finally {
+      sel.disabled = false;
+    }
   };
 
   window.addEventListener('message', event => {
@@ -740,7 +772,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-studio', version: '0.1.1' },
+        appInfo: { name: 'agy-vcp-studio', version: '0.1.2' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

@@ -114,10 +114,13 @@ function parseStyleCatalog() {
 }
 
 // ---- Card preparation ----
-function inferFrame(frameArg, styleArg, html) {
+function inferFrame(frameArg, styleArg, html, defaultFramePref = 'auto') {
   const f = VALID_FRAMES.includes(frameArg) ? frameArg : 'auto';
   if (f !== 'auto') return f;
   if (/<!doctype\s+html/i.test(html)) return 'raw';
+  if (VALID_FRAMES.includes(defaultFramePref) && defaultFramePref !== 'auto') {
+    return defaultFramePref;
+  }
   const s = String(styleArg || '').toLowerCase();
   if (s.includes('ticket')) return 'ticket';
   if (s.includes('letter') || s.includes('wabi') || s.includes('framing') || s.includes('botanical')) return 'letter';
@@ -170,7 +173,8 @@ function buildCardPayload(args = {}, surface = 'inline') {
   if (!html) throw new Error('html is required');
   const title = String(args.title || '视觉卡片').trim().slice(0, 100);
   const style = String(args.style || '').trim().slice(0, 60);
-  const frame = inferFrame(args.frame, style, html);
+  const prefs = readPrefs();
+  const frame = inferFrame(args.frame, style, html, prefs.defaultFrame);
   const caption = args.caption ? String(args.caption).trim().slice(0, 140) : '';
   const { paletteCss, paletteMode } = computePalette(args, html);
   const fonts = assets.detectUsedFonts(html);
@@ -448,7 +452,7 @@ function dispatch(req) {
     return {
       protocolVersion: versions.includes(v) ? v : versions[0],
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'agy-vcp-cards', version: '0.1.1' },
+      serverInfo: { name: 'agy-vcp-cards', version: '0.1.2' },
     };
   }
 

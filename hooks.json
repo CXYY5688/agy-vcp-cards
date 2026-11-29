@@ -1,0 +1,18 @@
+{
+  "agy-vcp-auto-cards": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/auto-cards-hook.mjs SessionStart",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/auto-cards-hook.mjs PreInvocation",
+        "timeout": 5
+      }
+    ]
+  }
+}
