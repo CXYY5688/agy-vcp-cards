@@ -1,2 +1,94 @@
-# agy-vcp-cards
-VCP Visual Synesthesia MCP App plugin for Antigravity — 7 physical card frames, 16 aesthetic styles, OKLCH color engine, offline KaTeX/Mermaid, interactive chat bridge &amp; visual gallery (adapted from plolpl789/dsh-raw-html-v2).
+# VCP 视觉卡片 (`agy-vcp-cards`)
+
+> **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 7 种物理卡片轮廓、4 款原创风格与右侧全高视觉画廊。
+
+---
+
+## 核心特性
+
+- **7 种物理卡片轮廓 (`frame`)**
+  - `editorial`（精装杂志纸感）
+  - `ticket`（真实半圆咬口 + 虚线穿孔 + 条码副券票根）
+  - `letter`（真实折角笺信）
+  - `polaroid`（和纸胶带拍立得相框）
+  - `terminal`（八角切角精密 HUD 终端）
+  - `glass-prism`（反重力棱镜微光卡）
+  - `raw`（无框自由画布）
+- **16 套美学风格库 (`styles/`)**
+  - 完整保留蓝汐 12 款经典风格：`editorial-minimal`、`ink-letter`、`wabi-sabi`、`header-framing`、`porcelain-data`、`wire-news`、`warm-minimal`、`cyberpunk-neon`、`brutalism`、`y2k-glass`、`pop-flat`、`maiden-diary`。
+  - 新增 4 款原创风格：`neon-aurora`、`ticket-stub`、`botanical-press`、`bento-prism`。
+- **零依赖 Node.js MCP App 服务端**
+  - 纯原生 Node.js（ESM，推荐 Node 22+ / 24+）实现，无需 `npm install`。
+- **内置离线 KaTeX & Mermaid + OKLCH 配色引擎**
+  - 仓库已随包附带 MIT 开源的 `katex.min.js`、`katex.min.css`、`auto-render.min.js` 与 `mermaid.min.js`（位于 `assets/vendor/`），离线开箱即用，无需外部 CDN。
+  - 内置 `VCPColorEngine`（OKLCH 感知色彩引擎），自动保障 WCAG ≥ 4.5:1 文本对比度。
+- **原生交互与一键导出**
+  - 支持卡片内联 `<script>` 动效与 `onclick="input('...')"` / `data-vcp-send="..."` 对话回发按钮。
+  - 支持将卡片一键导出为自包含的单文件 HTML（自动内嵌所用字体与色板）。
+- **右侧 VCP 视觉画廊 (`render_page`)**
+  - 在右侧辅助栏全高阅览历史卡片、收藏置顶、浏览 16 种风格图鉴、实时试墨本地字体与修改偏好设置。
+
+---
+
+## 安装方式
+
+### 方式一：手动安装到 Antigravity 插件目录
+
+1. 确保本机已安装 **Node.js 22+**（推荐 Node 24）。
+2. 将本仓库克隆或下载解压到 Antigravity 全局插件目录：
+   - **Windows**：`%USERPROFILE%\.gemini\config\plugins\agy-vcp-cards`
+   - **macOS / Linux**：`~/.gemini/config/plugins/agy-vcp-cards`
+3. 在 Antigravity 的 **Plugins Manager** 中启用 **VCP 视觉卡片 (`agy-vcp-cards`)**（或在对话中直接让助手「做一张卡片试试」/「打开 VCP 视觉画廊」）。
+
+### 方式二：通过 AGY Market 从 GitHub URL 安装
+
+如果已安装 `agy-market` 插件，可直接把本仓库的 GitHub URL 粘贴到 AGY Market 中完成预检与一键安装。
+
+---
+
+## 可选：书法 / 宋体字库配置（`Lanxi-*`）
+
+为控制仓库体积并尊重各字体独立版权协议，本仓库**未直接打包 64 MB 的外置书法字体文件**。未安装额外字体时，卡片会自动优雅回退到系统字体，**排版、配色、KaTeX 公式、Mermaid 图表与交互功能均不受影响**。
+
+如需启用 26+ 款本地 `Lanxi-*` 书法/宋体离线渲染，任选以下一种方式即可（无需手写 `@font-face`，服务端会自动扫描并按需分片加载）：
+
+1. **自动复用 DSH 字体（如果你本机装过 `dsh-raw-html-v2`）**：插件会自动探测 `~/.dsh/profiles/desktop/node_modules/dsh-raw-html-v2/assets/fonts/`，零配置即生效。
+2. **放入插件或数据目录**：将 `.woff2` / `.woff` / `.ttf` / `.otf` 字体放入以下任一目录：
+   - `<插件目录>/assets/fonts/`
+   - `~/.gemini/antigravity/plugin_data/agy-vcp-cards/fonts/`
+3. **自定义字体目录**：在右侧 **VCP 视觉画廊 → 偏好设置** 中将你的本地字体目录添加到 `extraFontDirs`。
+
+---
+
+## 目录结构
+
+```text
+agy-vcp-cards/
+├── plugin.json             # Antigravity 插件清单
+├── mcp_config.json         # MCP App 服务端入口配置
+├── assets/
+│   ├── logo.svg            # 插件图标
+│   └── vendor/             # 离线 KaTeX & Mermaid（MIT）
+├── server/
+│   ├── mcp_server.mjs      # 零依赖 Node MCP App 服务端
+│   ├── color_engine.mjs    # OKLCH VCPColorEngine 色彩引擎
+│   ├── fonts.mjs           # 本地字体/资源发现、分片传输与单文件导出
+│   └── ui/
+│       ├── card.html       # 对话内联卡片视图
+│       └── studio.html     # 右侧视觉画廊 / 风格图鉴 / 字体试墨
+├── styles/                 # 16 款美学风格文档 + 基线/字体索引
+├── docs/                   # 呼吸法 / 编辑美学 / 装帧规范
+├── rules/AGENTS.md         # 主动出卡与创作准则
+├── skills/vcp-cards/       # 创作引导技能
+├── LICENSE                 # MIT 许可证与第三方声明
+└── README.md
+```
+
+---
+
+## 致谢与开源协议
+
+- **上游原作**：本项目核心美学理念、12 款经典风格规范及 OKLCH 色彩引擎改编自 **[@plolpl789](https://github.com/plolpl789)** 的 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），特此致谢！
+- **编辑美学参考**：`docs/EDITORIAL.md` 提炼自 [larashero3-dotcom/lieflat-charts](https://github.com/larashero3-dotcom/lieflat-charts)（PolyForm 非商业许可）。
+- **内置开源库**：[KaTeX](https://github.com/KaTeX/KaTeX)（MIT）、[Mermaid](https://github.com/mermaid-js/mermaid)（MIT）。
+- **本仓库协议**：[MIT License](./LICENSE)。

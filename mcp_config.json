@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "vcp": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/mcp_server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

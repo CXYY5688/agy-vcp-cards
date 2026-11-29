@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VCP Visual Card</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --host-fg: var(--color-text-primary, #1f1f24);
+  --host-muted: var(--color-text-secondary, #6b6b76);
+  --host-bg: var(--color-background-primary, #ffffff);
+  --host-surface: var(--color-background-secondary, #f5f4f0);
+  --host-border: var(--color-border-primary, rgba(120, 120, 130, 0.22));
+}
+html[data-theme="dark"] {
+  --host-fg: var(--color-text-primary, #ececf2);
+  --host-muted: var(--color-text-secondary, #9c9ca8);
+  --host-bg: var(--color-background-primary, #14151a);
+  --host-surface: var(--color-background-secondary, #1c1d24);
+  --host-border: var(--color-border-primary, rgba(255, 255, 255, 0.14));
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  background: transparent;
+  color: var(--host-fg);
+  font-family: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+#app-root {
+  position: relative;
+  width: 100%;
+  padding: 4px 2px 6px;
+}
+
+/*FRAME_CSS_START*/
+.vcp-shell {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+  color: var(--vcp-text-primary, var(--host-fg, #1f1f24));
+  transition: opacity 0.2s ease;
+}
+.vcp-card-inner {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+.vcp-card-inner > #vcp-root {
+  width: 100%;
+  box-sizing: border-box;
+}
+.vcp-frame-caption {
+  position: relative;
+  z-index: 2;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--vcp-text-muted, var(--host-muted, #6f6c66));
+}
+
+/* 1. Editorial (精装杂志页) */
+.vcp-shell[data-frame="editorial"] {
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--vcp-base, var(--host-surface, #f6f3ec));
+  border: 1px solid var(--vcp-border, var(--host-border, rgba(120, 115, 105, 0.2)));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px -14px rgba(0, 0, 0, 0.16);
+}
+.vcp-shell[data-frame="editorial"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.vcp-shell[data-frame="editorial"] .vcp-frame-caption {
+  padding: 8px 20px 12px;
+  border-top: 1px solid var(--vcp-border, rgba(127, 127, 127, 0.16));
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+/* 2. Ticket (复古票根 · 真实咬口裁切 + 虚线穿孔) */
+.vcp-shell[data-frame="ticket"] {
+  border-radius: 14px;
+  background: var(--vcp-base, #f6f1e6);
+  color: var(--vcp-text-primary, #23201c);
+  border: 1px solid var(--vcp-border, rgba(110, 96, 76, 0.26));
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.14));
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 calc(100% - 42px), transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% calc(100% - 42px), transparent 9.5px, #000 10px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 10px at 0 calc(100% - 42px), transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% calc(100% - 42px), transparent 9.5px, #000 10px);
+  mask-composite: intersect;
+}
+.vcp-shell[data-frame="ticket"][data-theme="dark"] {
+  background: var(--vcp-base, #1c1d26);
+  color: var(--vcp-text-primary, #eceaf4);
+  border-color: var(--vcp-border, rgba(255, 255, 255, 0.14));
+}
+.vcp-shell[data-frame="ticket"] .vcp-ticket-stub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 42px;
+  padding: 0 22px;
+  border-top: 1.5px dashed var(--vcp-border, rgba(120, 112, 98, 0.34));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vcp-text-muted, #767067);
+}
+.vcp-shell[data-frame="ticket"] .vcp-ticket-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  opacity: 0.55;
+}
+.vcp-shell[data-frame="ticket"] .vcp-ticket-bars i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+/* 3. Letter (火漆笺信 · 真实右上折角) */
+.vcp-shell[data-frame="letter"] {
+  border-radius: 8px 0 8px 8px;
+  background: var(--vcp-base, #f7f1e3);
+  color: var(--vcp-text-primary, #2e2a23);
+  clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px var(--vcp-border, rgba(140, 118, 86, 0.22));
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.12));
+}
+.vcp-shell[data-frame="letter"][data-theme="dark"] {
+  background: var(--vcp-base, #1e1c1a);
+  color: var(--vcp-text-primary, #eee7da);
+}
+.vcp-shell[data-frame="letter"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(225deg, transparent 49%, rgba(0, 0, 0, 0.08) 50%, var(--vcp-surface, #e5dac2) 52%, var(--vcp-border, #d8cab0) 100%);
+  border-bottom-left-radius: 5px;
+  box-shadow: -2px 2px 5px rgba(0, 0, 0, 0.1);
+}
+.vcp-shell[data-frame="letter"][data-theme="dark"]::before {
+  background: linear-gradient(225deg, transparent 49%, rgba(0, 0, 0, 0.35) 50%, #2d2926 52%, #3a342f 100%);
+}
+.vcp-shell[data-frame="letter"] .vcp-frame-caption {
+  padding: 6px 22px 14px;
+  text-align: right;
+  font-style: italic;
+}
+
+/* 4. Polaroid (拍立得相框 · 半透明和纸胶带) */
+.vcp-shell[data-frame="polaroid"] {
+  margin-top: 10px;
+  padding: 12px 12px 14px;
+  border-radius: 6px;
+  background: var(--vcp-base, #fbf9f4);
+  color: var(--vcp-text-primary, #252320);
+  border: 1px solid var(--vcp-border, rgba(120, 112, 100, 0.22));
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.26), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.vcp-shell[data-frame="polaroid"][data-theme="dark"] {
+  background: var(--vcp-base, #202128);
+  color: var(--vcp-text-primary, #edeaf2);
+}
+.vcp-shell[data-frame="polaroid"]::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 78px;
+  height: 20px;
+  transform: translateX(-50%) rotate(-1.8deg);
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(235, 214, 174, 0.58), rgba(247, 232, 200, 0.72), rgba(235, 214, 174, 0.54));
+  border-left: 1px dashed rgba(150, 128, 92, 0.35);
+  border-right: 1px dashed rgba(150, 128, 92, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.vcp-shell[data-frame="polaroid"] .vcp-card-inner {
+  border-radius: 3px;
+  overflow: hidden;
+}
+.vcp-shell[data-frame="polaroid"] .vcp-frame-caption {
+  padding: 12px 6px 2px;
+  text-align: center;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+
+/* 5. Terminal (八角切角精密终端卡) */
+.vcp-shell[data-frame="terminal"] {
+  background: var(--vcp-base, #0e1118);
+  color: var(--vcp-text-primary, #d7e1ec);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  box-shadow: inset 0 0 0 1px var(--vcp-border, rgba(110, 198, 255, 0.24));
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.28));
+}
+.vcp-shell[data-frame="terminal"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.08;
+  background-image:
+    linear-gradient(to right, currentColor 1px, transparent 1px),
+    linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.vcp-shell[data-frame="terminal"] .vcp-frame-caption {
+  padding: 7px 18px 10px;
+  border-top: 1px solid var(--vcp-border, rgba(130, 190, 255, 0.16));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+/* 6. Glass-Prism (反重力棱镜浮卡) */
+.vcp-shell[data-frame="glass-prism"] {
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--vcp-base, var(--host-surface, rgba(255, 255, 255, 0.88)));
+  box-shadow: 0 12px 32px -14px rgba(32, 24, 68, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.vcp-shell[data-frame="glass-prism"][data-theme="dark"] {
+  background: var(--vcp-base, linear-gradient(155deg, rgba(24, 22, 38, 0.96), rgba(16, 17, 28, 0.98)));
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.vcp-shell[data-frame="glass-prism"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  padding: 1.2px;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.55), rgba(242, 197, 92, 0.42), rgba(229, 110, 178, 0.48), rgba(102, 187, 246, 0.48));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+}
+.vcp-shell[data-frame="glass-prism"] .vcp-frame-caption {
+  padding: 8px 20px 12px;
+  border-top: 1px solid rgba(167, 139, 250, 0.16);
+}
+
+/* 7. Raw (无外框自由画布) */
+.vcp-shell[data-frame="raw"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+/*FRAME_CSS_END*/
+
+/* Hover action pill */
+.vcp-toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(20, 21, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f3f2f8;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+#app-root:hover .vcp-toolbar,
+.vcp-toolbar:focus-within {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.vcp-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 500 11px/1 system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vcp-tb-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.vcp-tb-btn svg { width: 12px; height: 12px; flex: none; }
+.vcp-tb-tag {
+  padding: 0 6px;
+  font: 500 10px/1 ui-monospace, monospace;
+  opacity: 0.72;
+  letter-spacing: 0.04em;
+}
+
+/* Toast notification */
+.vcp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  z-index: 40;
+  transform: translate(-50%, 10px);
+  opacity: 0;
+  pointer-events: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 21, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f8;
+  font-size: 11.5px;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.18s ease, transform 0.2s ease;
+}
+.vcp-toast[data-open="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Shimmer loading state */
+.vcp-shimmer {
+  padding: 20px 22px;
+  border-radius: 16px;
+  border: 1px solid var(--host-border);
+  background: var(--host-surface);
+  color: var(--host-muted);
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vcp-shimmer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a78bfa;
+  animation: vcp-pulse 1.2s ease-in-out infinite;
+}
+@keyframes vcp-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* Mermaid container safety */
+.vcp-mermaid-rendered svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 4px auto;
+}
+</style>
+</head>
+<body>
+<div id="app-root">
+  <div class="vcp-shimmer" id="shimmer"><span class="vcp-shimmer-dot"></span><span id="shimmer-text">正在织就视觉卡片…</span></div>
+</div>
+<div class="vcp-toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const appRoot = document.getElementById('app-root');
+  const toastEl = document.getElementById('toast');
+  const pending = new Map();
+  let serial = 0;
+  let hostCapabilities = {};
+  let hostTheme = 'light';
+  let currentCard = null;
+  let toastTimer = null;
+  const loadedFonts = new Set();
+  const vendorState = { katex: null, mermaid: null };
+  let paletteStyleEl = null;
+
+  function showToast(msg, ms = 2400) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.dataset.open = 'true';
+    toastTimer = setTimeout(() => { toastEl.dataset.open = 'false'; }, ms);
+  }
+
+  function postNotif(method, params = {}) {
+    parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+  }
+
+  function rpcRequest(method, params = {}, timeoutMs = 25000) {
+    const id = ++serial;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`RPC timeout: ${method}`));
+      }, timeoutMs);
+      pending.set(id, { resolve, reject, timer });
+      parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+    });
+  }
+
+  async function callServerTool(name, args = {}) {
+    const res = await rpcRequest('tools/call', { name, arguments: args });
+    if (res?.isError) throw new Error(res.content?.[0]?.text || `Tool failed: ${name}`);
+    return res?.structuredContent ?? (res?.content?.[0]?.text ? JSON.parse(res.content[0].text) : {});
+  }
+
+  // ---- Auto-resize reporting ----
+  let resizeRaf = 0;
+  let lastReportedH = 0;
+  function reportSize(force = false) {
+    if (resizeRaf && !force) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      const h = Math.max(48, Math.ceil(document.documentElement.scrollHeight));
+      if (force || Math.abs(h - lastReportedH) >= 2) {
+        lastReportedH = h;
+        postNotif('ui/notifications/size-changed', { height: h });
+      }
+    });
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => reportSize());
+    ro.observe(appRoot);
+  }
+
+  // ---- Host context / theme sync ----
+  function applyHostContext(ctx) {
+    if (!ctx || typeof ctx !== 'object') return;
+    if (ctx.theme === 'dark' || ctx.theme === 'light') {
+      hostTheme = ctx.theme;
+      document.documentElement.dataset.theme = hostTheme;
+      const shell = appRoot.querySelector('.vcp-shell');
+      if (shell && (!currentCard?.mode || currentCard.mode === 'auto')) {
+        shell.dataset.theme = hostTheme;
+      }
+    }
+    if (ctx.styles?.variables && typeof ctx.styles.variables === 'object') {
+      for (const [k, v] of Object.entries(ctx.styles.variables)) {
+        if (typeof v === 'string') document.documentElement.style.setProperty(k, v);
+      }
+    }
+  }
+
+  // ---- Interactive bridges exposed to card HTML & scripts ----
+  async function sendChatMessage(text) {
+    const clean = String(text ?? '').trim();
+    if (!clean) return false;
+    if (hostCapabilities?.message) {
+      try {
+        const res = await rpcRequest('ui/message', {
+          role: 'user',
+          content: [{ type: 'text', text: clean }],
+        });
+        if (!res?.isError) {
+          showToast(`已发送：${clean.slice(0, 32)}${clean.length > 32 ? '…' : ''}`);
+          return true;
+        }
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(clean);
+      showToast(`已复制到剪贴板：${clean.slice(0, 28)}`);
+    } catch {
+      showToast(clean.slice(0, 48));
+    }
+    return false;
+  }
+
+  window.input = sendChatMessage;
+  window.sendPrompt = sendChatMessage;
+  window.__vcpInput = sendChatMessage;
+  window.copyText = async text => {
+    const s = String(text ?? '');
+    try {
+      await navigator.clipboard.writeText(s);
+      showToast('已复制到剪贴板');
+    } catch {
+      showToast('当前环境不支持直接复制');
+    }
+  };
+
+  // Declarative [data-vcp-send] & safe external links
+  document.addEventListener('click', event => {
+    const sendEl = event.target?.closest?.('[data-vcp-send]');
+    if (sendEl) {
+      event.preventDefault();
+      void sendChatMessage(sendEl.getAttribute('data-vcp-send'));
+      return;
+    }
+    const anchor = event.target?.closest?.('a[href]');
+    if (anchor) {
+      const href = anchor.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(href)) {
+        event.preventDefault();
+        if (hostCapabilities?.openLinks) {
+          rpcRequest('ui/open-link', { url: href }).catch(() => {});
+        } else {
+          showToast('链接：' + href);
+        }
+      }
+    }
+  });
+
+  // ---- Chunked font & vendor loaders ----
+  async function loadFont(family) {
+    if (!family || loadedFonts.has(family)) return;
+    loadedFonts.add(family);
+    try {
+      let offset = 0;
+      let b64 = '';
+      let mime = 'font/woff2';
+      let format = 'woff2';
+      for (let guard = 0; guard < 60; guard++) {
+        const part = await callServerTool('app_fetch_font_chunk', { family, offset, length: 380000 });
+        mime = part.mime || mime;
+        format = part.format || format;
+        b64 += part.chunk || '';
+        offset = part.nextOffset;
+        if (part.done || !part.chunk) break;
+      }
+      const dataUrl = `data:${mime};base64,${b64}`;
+      const face = new FontFace(family, `url(${dataUrl}) format('${format}')`);
+      await face.load();
+      document.fonts.add(face);
+      // Also add @font-face rule so inline style references resolve reliably
+      const st = document.createElement('style');
+      st.textContent = `@font-face{font-family:'${family.replace(/'/g, "\\'")}';src:url(${dataUrl}) format('${format}');font-display:swap;}`;
+      document.head.appendChild(st);
+      reportSize(true);
+    } catch (err) {
+      loadedFonts.delete(family);
+      console.warn('[vcp] font load skipped:', family, err?.message || err);
+    }
+  }
+
+  async function fetchVendorText(asset) {
+    let offset = 0;
+    let out = '';
+    for (let guard = 0; guard < 40; guard++) {
+      const part = await callServerTool('app_fetch_vendor_chunk', { asset, offset, length: 380000 });
+      out += part.chunk || '';
+      offset = part.nextOffset;
+      if (part.done || !part.chunk) break;
+    }
+    return out;
+  }
+
+  async function ensureKatex() {
+    if (vendorState.katex) return vendorState.katex;
+    vendorState.katex = (async () => {
+      const [css, js, autoJs] = await Promise.all([
+        fetchVendorText('katex.min.css'),
+        fetchVendorText('katex.min.js'),
+        fetchVendorText('auto-render.min.js'),
+      ]);
+      // Strip broken relative font urls so KaTeX falls back cleanly to system math/serif fonts without CSP errors
+      const cleanCss = css.replace(/url\((['"]?)fonts\/[^)]+\1\)\s*format\([^)]+\),?/g, '');
+      const style = document.createElement('style');
+      style.textContent = cleanCss;
+      document.head.appendChild(style);
+      const s1 = document.createElement('script');
+      s1.textContent = js;
+      document.head.appendChild(s1);
+      const s2 = document.createElement('script');
+      s2.textContent = autoJs;
+      document.head.appendChild(s2);
+    })().catch(err => {
+      vendorState.katex = null;
+      throw err;
+    });
+    return vendorState.katex;
+  }
+
+  async function ensureMermaid() {
+    if (vendorState.mermaid) return vendorState.mermaid;
+    vendorState.mermaid = (async () => {
+      const js = await fetchVendorText('mermaid.min.js');
+      const s = document.createElement('script');
+      s.textContent = js;
+      document.head.appendChild(s);
+    })().catch(err => {
+      vendorState.mermaid = null;
+      throw err;
+    });
+    return vendorState.mermaid;
+  }
+
+  function executeCardScripts(container) {
+    const scripts = [...container.querySelectorAll('script')];
+    for (const oldScript of scripts) {
+      if (oldScript.src) { oldScript.remove(); continue; }
+      const code = oldScript.textContent || '';
+      if (!code.trim()) { oldScript.remove(); continue; }
+      const live = document.createElement('script');
+      live.textContent = `try {\n${code}\n} catch (e) { console.warn('[vcp-card script]', e); }`;
+      oldScript.replaceWith(live);
+    }
+  }
+
+  async function postProcessCard(container, card) {
+    if (card.hasMath) {
+      try {
+        await ensureKatex();
+        if (typeof window.renderMathInElement === 'function') {
+          window.renderMathInElement(container, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '\\[', right: '\\]', display: true },
+              { left: '\\(', right: '\\)', display: false },
+            ],
+            throwOnError: false,
+          });
+          reportSize(true);
+        }
+      } catch (e) { console.warn('[vcp] KaTeX skipped:', e?.message); }
+    }
+    if (card.hasMermaid) {
+      try {
+        await ensureMermaid();
+        if (window.mermaid) {
+          const isDark = (card.mode === 'dark') || (card.mode === 'auto' && hostTheme === 'dark');
+          window.mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default', securityLevel: 'loose' });
+          const nodes = [...container.querySelectorAll('.mermaid, code.language-mermaid')];
+          let idx = 0;
+          for (const node of nodes) {
+            const def = node.textContent || '';
+            if (!def.trim()) continue;
+            const { svg } = await window.mermaid.render(`vcp-mmd-${Date.now()}-${idx++}`, def.trim());
+            const box = document.createElement('div');
+            box.className = 'vcp-mermaid-rendered';
+            box.innerHTML = svg;
+            const target = node.tagName === 'CODE' && node.parentElement?.tagName === 'PRE' ? node.parentElement : node;
+            target.replaceWith(box);
+          }
+          reportSize(true);
+        }
+      } catch (e) { console.warn('[vcp] Mermaid skipped:', e?.message); }
+    }
+  }
+
+  function makeTicketBarcode() {
+    const widths = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 1, 2];
+    return `<span class="vcp-ticket-bars" aria-hidden="true">${widths.map(w => `<i style="width:${w}px"></i>`).join('')}</span>`;
+  }
+
+  function buildToolbar(card) {
+    const bar = document.createElement('div');
+    bar.className = 'vcp-toolbar';
+
+    const tag = document.createElement('span');
+    tag.className = 'vcp-tb-tag';
+    tag.textContent = card.style || card.frame || 'vcp';
+    bar.appendChild(tag);
+
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'vcp-tb-btn';
+    exportBtn.title = '导出单文件 HTML（自动内嵌字体）';
+    exportBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.5 8 10.5l3-3"/><path d="M2.5 12.5h11"/></svg><span>导出</span>`;
+    exportBtn.onclick = async () => {
+      exportBtn.disabled = true;
+      try {
+        const res = await callServerTool('app_export_card', { id: card.id });
+        showToast(`已导出：${res.filename}`, 3400);
+      } catch (err) {
+        showToast(`导出失败：${err.message}`);
+      } finally {
+        exportBtn.disabled = false;
+      }
+    };
+    bar.appendChild(exportBtn);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'vcp-tb-btn';
+    copyBtn.title = '复制卡片 HTML 源码';
+    copyBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg><span>源码</span>`;
+    copyBtn.onclick = () => void window.copyText(card.html || '');
+    bar.appendChild(copyBtn);
+
+    return bar;
+  }
+
+  async function renderCard(payload) {
+    if (!payload) return;
+    let card = payload;
+    if (card.fetchFull && card.id) {
+      try { card = await callServerTool('app_get_card', { id: card.id }); } catch {}
+    }
+    currentCard = card;
+
+    // Apply OKLCH palette variables if present
+    if (!paletteStyleEl) {
+      paletteStyleEl = document.createElement('style');
+      document.head.appendChild(paletteStyleEl);
+    }
+    paletteStyleEl.textContent = card.paletteCss
+      ? `.vcp-shell, .vcp-shell #vcp-root {\n${card.paletteCss}\n}`
+      : '';
+
+    const shell = document.createElement('div');
+    shell.className = 'vcp-shell';
+    shell.dataset.frame = card.frame || 'editorial';
+    shell.dataset.theme = (!card.mode || card.mode === 'auto') ? hostTheme : card.mode;
+
+    const inner = document.createElement('div');
+    inner.className = 'vcp-card-inner';
+    inner.innerHTML = card.html || '';
+    shell.appendChild(inner);
+
+    if (card.frame === 'ticket') {
+      const stub = document.createElement('div');
+      stub.className = 'vcp-ticket-stub';
+      const label = document.createElement('span');
+      label.textContent = card.caption || `VCP · ${(card.style || 'TICKET').toUpperCase()} · ${String(card.id || '').slice(-4).toUpperCase()}`;
+      stub.appendChild(label);
+      stub.insertAdjacentHTML('beforeend', makeTicketBarcode());
+      shell.appendChild(stub);
+    } else if (card.caption) {
+      const cap = document.createElement('div');
+      cap.className = 'vcp-frame-caption';
+      cap.textContent = card.caption;
+      shell.appendChild(cap);
+    }
+
+    appRoot.replaceChildren(shell, buildToolbar(card));
+    executeCardScripts(inner);
+    reportSize(true);
+
+    // Load referenced Lanxi / local fonts asynchronously in parallel (max 4 concurrent)
+    if (Array.isArray(card.fonts) && card.fonts.length > 0) {
+      const queue = [...card.fonts];
+      const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
+        while (queue.length) await loadFont(queue.shift());
+      });
+      Promise.all(workers).then(() => reportSize(true));
+    }
+
+    void postProcessCard(inner, card);
+    setTimeout(() => reportSize(true), 120);
+    setTimeout(() => reportSize(true), 450);
+  }
+
+  // ---- Incoming JSON-RPC messages from host ----
+  window.addEventListener('message', event => {
+    if (event.source !== parent) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== '2.0') return;
+
+    // Host requests (e.g. ping)
+    if (msg.method && 'id' in msg) {
+      if (msg.method === 'ping') {
+        parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+      } else {
+        parent.postMessage({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'Method not found' } }, '*');
+      }
+      return;
+    }
+
+    // Responses to our requests
+    if ('id' in msg && pending.has(msg.id)) {
+      const wait = pending.get(msg.id);
+      pending.delete(msg.id);
+      clearTimeout(wait.timer);
+      if (msg.error) wait.reject(new Error(msg.error.message || 'RPC error'));
+      else wait.resolve(msg.result);
+      return;
+    }
+
+    // Host notifications
+    if (msg.method === 'ui/notifications/host-context-changed') {
+      applyHostContext(msg.params);
+    } else if (msg.method === 'ui/notifications/tool-input-partial' || msg.method === 'ui/notifications/tool-input') {
+      const args = msg.params?.arguments;
+      const shimmerText = document.getElementById('shimmer-text');
+      if (shimmerText && args?.title) {
+        shimmerText.textContent = `正在织就「${args.title}」…`;
+      }
+      reportSize();
+    } else if (msg.method === 'ui/notifications/tool-result') {
+      const payload = msg.params?.structuredContent;
+      if (payload) void renderCard(payload);
+    } else if (msg.method === 'ui/notifications/tool-cancelled') {
+      const shimmerText = document.getElementById('shimmer-text');
+      if (shimmerText) shimmerText.textContent = '卡片渲染已取消';
+    }
+  });
+
+  // ---- Boot handshake ----
+  (async () => {
+    try {
+      const init = await rpcRequest('ui/initialize', {
+        appInfo: { name: 'agy-vcp-cards', version: '1.0.0' },
+        appCapabilities: {},
+        protocolVersion: '2026-01-26',
+      });
+      hostCapabilities = init?.hostCapabilities || {};
+      applyHostContext(init?.hostContext);
+      postNotif('ui/notifications/initialized', {});
+      reportSize(true);
+    } catch (err) {
+      const shimmerText = document.getElementById('shimmer-text');
+      if (shimmerText) shimmerText.textContent = `初始化失败：${err.message}`;
+    }
+  })();
+})();
+</script>
+</body>
+</html>

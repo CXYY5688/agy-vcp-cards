@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="14" y1="14" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B3A"/>
+      <stop offset="55%" stop-color="#2D235A"/>
+      <stop offset="100%" stop-color="#4A2B6B"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2C55C"/>
+      <stop offset="50%" stop-color="#E56EB2"/>
+      <stop offset="100%" stop-color="#7AD7F0"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="30" y1="28" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBF7EE"/>
+      <stop offset="100%" stop-color="#ECE3D0"/>
+    </linearGradient>
+  </defs>
+  <rect x="13" y="13" width="102" height="102" rx="26" fill="url(#bg)" stroke="url(#rim)" stroke-width="3.5"/>
+  <!-- Folded stationery card silhouette -->
+  <path d="M35 31 H77 L93 47 V95 C93 97.8 90.8 100 88 100 H35 C32.2 100 30 97.8 30 95 V36 C30 33.2 32.2 31 35 31 Z" fill="url(#paper)"/>
+  <path d="M77 31 V43 C77 45.2 78.8 47 81 47 H93 Z" fill="#D5C8AE"/>
+  <!-- Editorial typography lines & vermilion seal -->
+  <rect x="41" y="47" width="26" height="4.5" rx="2.25" fill="#231F20"/>
+  <rect x="41" y="58" width="40" height="3" rx="1.5" fill="#766F64"/>
+  <rect x="41" y="66" width="34" height="3" rx="1.5" fill="#766F64"/>
+  <rect x="41" y="74" width="22" height="3" rx="1.5" fill="#A0988A"/>
+  <rect x="70" y="78" width="13" height="13" rx="3" fill="#C85A3F"/>
+  <!-- Prism sparkle -->
+  <path d="M97 22 L99.3 28.7 L106 31 L99.3 33.3 L97 40 L94.7 33.3 L88 31 L94.7 28.7 Z" fill="#F2C55C"/>
+</svg>
