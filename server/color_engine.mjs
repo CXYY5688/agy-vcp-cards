@@ -243,6 +243,10 @@ export class VCPColorEngine {
           out.push(`--vcp-${kebab(k)}: ${hex[k]};`);
           out.push(`--vcp-${kebab(k)}: ${okl[k]};`);
         }
+        if (hex.accentPrimary) {
+          out.push(`--vcp-accent: ${hex.accentPrimary};`);
+          out.push(`--vcp-accent: ${okl.accentPrimary};`);
+        }
         return out.join('\n');
       },
     };

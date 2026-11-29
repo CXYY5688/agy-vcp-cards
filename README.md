@@ -1,4 +1,4 @@
-# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.3.0`
+# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.3.1`
 
 > **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 7 种物理卡片轮廓、4 款原创风格与右侧全高视觉画廊。
 
@@ -104,6 +104,13 @@ agy-vcp-cards/
 ---
 
 ## 更新日志
+
+### `v0.3.1`
+- **修复双色暗纹主题色变量错位**：`color_engine.mjs` 补出 `--vcp-accent` 别名，且 `card.html` / `studio.html` / 导出 HTML 均注入 `card.accent` 兜底变量，16 款双色暗纹与文间小图现可准确继承主题强调色。
+- **修复画廊导出长卡 PNG 截断**：`studio.html` 抓图改用 `STUDIO_FRAME_CSS_START` 精准提取卡片与画框样式，不再带入外框 `height:100%; overflow:hidden`。
+- **修复字体目录 `~` 波浪号展开**：`fonts.mjs` 新增 `expandHome()`，输入 `~/Fonts` 等家目录路径可正确检测与索引。
+- **完善票根与文间分隔纹导出**：`exportStandaloneHtml()` 与 `studio.html` 现已同步保留票根穿孔副券条码与正文段落间小分隔纹。
+- **安全与离线完整性加固**：`studio.html` 列表与试墨卡片字段全面 HTML 转义，`resolveVendorFile()` 补全 `path.sep` 路径前缀隔离；本地插件目录同步补齐 4 个离线 `assets/vendor/` 渲染库。
 
 ### `v0.3.0`
 - **纸角暗纹 · 偶遇小装饰系统 (`server/ornaments.mjs`)**：内置 16 款双色细线 SVG 图案（银杏、橄榄枝、竹影、卷叶蕨、弯月星、罗盘、星图、行星环、小猫肉垫、探头小猫、热茶烟、纸飞机、波浪邮戳、蘸水羽笔、千纸鹤、云纹）与 6 款正文段落间迷你分隔纹；按卡片 ID 固定种子随机散落于纸角、纸边探头或文字段落之间，自动避让票根咬口与折角，不遮挡阅读或点击。

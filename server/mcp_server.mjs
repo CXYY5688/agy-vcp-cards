@@ -396,7 +396,7 @@ function invokeTool(name, args = {}) {
       fetchFull: !inlineHtml,
     };
     return {
-      text: `已内联渲染视觉卡片「${card.title}」（卡型：${card.frame}${card.style ? ` · 风格：${card.style}` : ''}${card.fonts.length ? ` · 字体：${card.fonts.join(', ')}` : ''}）。`,
+      text: `已内联渲染视觉卡片「${card.title}」（卡型：${card.frame}${card.style ? ` · 风格：${card.style}` : ''}${card.fonts.length ? ` · 字体：${card.fonts.join(', ')}` : ''}${card.ornament?.name ? ` · 小装饰：${card.ornament.name}` : ''}）。`,
       structured,
     };
   }
@@ -550,7 +550,7 @@ function dispatch(req) {
     return {
       protocolVersion: versions.includes(v) ? v : versions[0],
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'agy-vcp-cards', version: '0.3.0' },
+      serverInfo: { name: 'agy-vcp-cards', version: '0.3.1' },
     };
   }
 

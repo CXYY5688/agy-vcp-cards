@@ -931,13 +931,17 @@ html, body {
     }
     currentCard = card;
 
-    // Apply OKLCH palette variables if present
+    // Apply OKLCH palette variables + accent fallback if present
     if (!paletteStyleEl) {
       paletteStyleEl = document.createElement('style');
+      paletteStyleEl.dataset.vcpPalette = '1';
       document.head.appendChild(paletteStyleEl);
     }
-    paletteStyleEl.textContent = card.paletteCss
-      ? `.vcp-shell, .vcp-shell #vcp-root {\n${card.paletteCss}\n}`
+    const accentFallback = card.accent && /^#[0-9a-fA-F]{3,8}$/.test(String(card.accent).trim())
+      ? `--vcp-accent: ${String(card.accent).trim()};\n`
+      : '';
+    paletteStyleEl.textContent = (card.paletteCss || accentFallback)
+      ? `.vcp-shell, .vcp-shell #vcp-root {\n${accentFallback}${card.paletteCss || ''}\n}`
       : '';
 
     const shell = document.createElement('div');
@@ -1033,7 +1037,7 @@ html, body {
   (async () => {
     try {
       const init = await rpcRequest('ui/initialize', {
-        appInfo: { name: 'agy-vcp-cards', version: '0.3.0' },
+        appInfo: { name: 'agy-vcp-cards', version: '0.3.1' },
         appCapabilities: {},
         protocolVersion: '2026-01-26',
       });

@@ -1,7 +1,15 @@
 // Font & vendor discovery + chunked base64 transfer + self-contained HTML exporter.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, extname, join, resolve } from 'node:path';
+import { basename, extname, join, resolve, sep } from 'node:path';
+
+function expandHome(p) {
+  const s = String(p || '').trim();
+  if (!s) return '';
+  if (s === '~') return homedir();
+  if (/^~[\\/]/.test(s)) return join(homedir(), s.slice(2));
+  return s;
+}
 
 const FONT_MIME = {
   '.woff2': 'font/woff2',
@@ -31,7 +39,7 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
     const candidates = [
       join(pluginRoot, 'assets', 'fonts'),
       join(dataDir, 'fonts'),
-      ...getExtraFontDirs(),
+      ...getExtraFontDirs().map(expandHome),
       join(dshPkgRoot, 'assets', 'fonts'),
     ];
     return candidates.filter(dir => dir && existsSync(dir));
@@ -102,10 +110,13 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
   }
 
   function getFontDiagnostics() {
-    const extraDirs = getExtraFontDirs().map(dir => ({
-      dir,
-      exists: Boolean(dir && existsSync(dir)),
-    }));
+    const extraDirs = getExtraFontDirs().map(dir => {
+      const resolved = expandHome(dir);
+      return {
+        dir,
+        exists: Boolean(resolved && existsSync(resolved)),
+      };
+    });
     return {
       activeDirs: fontSearchDirs(),
       extraDirs,
@@ -179,8 +190,9 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
       throw new Error(`Invalid vendor asset path: ${relPath}`);
     }
     for (const dir of vendorSearchDirs()) {
-      const full = resolve(dir, clean);
-      if (!full.startsWith(resolve(dir))) continue;
+      const root = resolve(dir);
+      const full = resolve(root, clean);
+      if (full !== root && !full.startsWith(root + sep)) continue;
       if (existsSync(full) && statSync(full).isFile()) return full;
     }
     throw new Error(`Vendor asset not found: ${clean}`);
@@ -231,20 +243,34 @@ export function createAssetResolver({ pluginRoot, dataDir, getExtraFontDirs = ()
       .slice(0, 48) || 'vcp-card';
     const filename = `${safeTitle}-${String(card.id || Date.now()).slice(-6)}.html`;
     const filePath = join(exportsDir, filename);
+    const escHtml = s => String(s || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
     const fontCss = buildFontFaceCssForExport(card.fonts || []);
-    const paletteRule = card.paletteCss ? `:root, .vcp-shell, #vcp-root {\n${card.paletteCss}\n}` : '';
-    const captionHtml = card.caption
-      ? `<div class="vcp-frame-caption">${String(card.caption).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))}</div>`
+    const accentDecl = card.accent && /^#[0-9a-fA-F]{3,8}$/.test(String(card.accent).trim())
+      ? `--vcp-accent: ${String(card.accent).trim()};\n`
       : '';
+    const paletteRule = (card.paletteCss || accentDecl)
+      ? `:root, .vcp-shell, #vcp-root {\n${accentDecl}${card.paletteCss || ''}\n}`
+      : '';
+    let footerHtml = '';
+    if (card.frame === 'ticket') {
+      const stubLabel = escHtml(card.caption || `VCP · ${(card.style || 'TICKET').toUpperCase()} · ${String(card.id || '').slice(-4).toUpperCase()}`);
+      const bars = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 1, 2].map(w => `<i style="width:${w}px"></i>`).join('');
+      footerHtml = `<div class="vcp-ticket-stub"><span>${stubLabel}</span><span class="vcp-ticket-bars" aria-hidden="true">${bars}</span></div>`;
+    } else if (card.caption) {
+      footerHtml = `<div class="vcp-frame-caption">${escHtml(card.caption)}</div>`;
+    }
     const ornamentHtml = card.ornament?.svg
       ? `<div class="vcp-ornament" data-pos="${String(card.ornament.placement || 'corner-br').replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true">${card.ornament.svg}</div>`
+      : '';
+    const inlineVignetteScript = card.ornament?.inlineVignette?.svg
+      ? `\n(function(){var inner=document.querySelector('.vcp-card-inner');if(!inner)return;var ps=[].slice.call(inner.querySelectorAll('p')).filter(function(p){return !p.closest('button,table,pre,code,.mermaid,.katex')&&(p.textContent||'').trim().length>=8;});for(var i=0;i<ps.length;i++){var p=ps[i],n=p.nextElementSibling,par=p.parentElement;if(!n||n.tagName!=='P'||!par)continue;var d=getComputedStyle(par).display;if(d==='grid'||d==='inline-grid')continue;if((d==='flex'||d==='inline-flex')&&getComputedStyle(par).flexDirection.indexOf('column')!==0)continue;var v=document.createElement('div');v.className='vcp-inline-vignette';v.setAttribute('aria-hidden','true');v.innerHTML=${JSON.stringify(card.ornament.inlineVignette.svg)};p.after(v);break;}})();`
       : '';
     const doc = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${String(card.title || 'VCP Visual Card').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))}</title>
+<title>${escHtml(card.title || 'VCP Visual Card')}</title>
 <style>
 ${fontCss}
 ${paletteRule}
@@ -255,17 +281,17 @@ ${frameCss}
 </head>
 <body>
 <div class="export-wrap">
-  <div class="vcp-shell" data-frame="${card.frame || 'editorial'}" data-theme="${card.mode || 'light'}">
+  <div class="vcp-shell" data-frame="${escHtml(card.frame || 'editorial')}" data-theme="${escHtml(card.mode || 'light')}">
     <div class="vcp-card-inner">${card.html || ''}</div>
     ${ornamentHtml}
-    ${captionHtml}
+    ${footerHtml}
   </div>
 </div>
 <script>
 window.input = window.sendPrompt = window.__vcpInput = function(text) {
   if (navigator.clipboard) navigator.clipboard.writeText(String(text || '')).catch(function(){});
   alert('已复制回复内容（导出文件离线模式）：\\n' + text);
-};
+};${inlineVignetteScript}
 </script>
 </body>
 </html>`;
