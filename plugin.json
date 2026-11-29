@@ -2,8 +2,14 @@
   "name": "agy-vcp-cards",
   "displayName": "VCP 视觉卡片",
   "description": "Visual Synesthesia MCP App for Antigravity: render tactile editorial, ticket-stub, folded-letter, polaroid, chamfered-terminal, prism, and freeform interactive HTML cards inline or in the side-pane gallery, with 26+ Lanxi calligraphy/serif fonts, OKLCH color engine, KaTeX, Mermaid, interactive input() chat bridge, and single-file HTML export.",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "logo": "assets/logo.svg",
+  "author": {
+    "name": "CXYY5688",
+    "url": "https://github.com/CXYY5688"
+  },
+  "homepage": "https://github.com/CXYY5688/agy-vcp-cards",
+  "repository": "https://github.com/CXYY5688/agy-vcp-cards",
   "suggestedPrompts": [
     "用一张精美的视觉卡片给我写今天的小结或晚安信",
     "用复古票根样式做一份本周计划速览卡",

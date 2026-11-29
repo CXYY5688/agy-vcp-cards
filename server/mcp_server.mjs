@@ -448,7 +448,7 @@ function dispatch(req) {
     return {
       protocolVersion: versions.includes(v) ? v : versions[0],
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: 'agy-vcp-cards', version: '1.0.0' },
+      serverInfo: { name: 'agy-vcp-cards', version: '0.1.1' },
     };
   }
 
