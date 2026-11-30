@@ -2,7 +2,7 @@
   "name": "agy-vcp-cards",
   "displayName": "VCP 视觉卡片",
   "description": "Visual Synesthesia MCP App for Antigravity: render tactile editorial, ticket, serrated receipt, folded-letter, polaroid, vinyl record sleeve, chamfered-terminal, prism, and freeform interactive HTML cards inline or in the side-pane gallery, with 26+ local calligraphy/serif fonts, OKLCH color engine, offline KaTeX/Mermaid, 2x PNG & anthology zine export, 3-level auto-card hooks, and rerollable dual-tone paper ornaments.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "MIT",
   "keywords": [
     "antigravity",

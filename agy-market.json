@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "pluginRoot": ".",
+  "categories": ["creative-media", "ui-themes", "writing-knowledge"],
+  "tags": ["mcp-app", "visual-cards", "katex", "mermaid", "oklch", "vcp"],
+  "screenshots": [
+    "docs/showcase/01-receipt-plan.png",
+    "docs/showcase/02-vinyl-aurora.png",
+    "docs/showcase/03-ticket-porcelain.png",
+    "docs/showcase/04-botanical-letter.png"
+  ],
+  "platforms": ["win32", "darwin", "linux"],
+  "preservePaths": ["assets/fonts/**"]
+}

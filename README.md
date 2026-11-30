@@ -1,4 +1,4 @@
-# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.4.0`
+# VCP 视觉卡片 (`agy-vcp-cards`) · `v0.4.1`
 
 > **致谢与来源声明**：本项目改编自大佬 **[@plolpl789](https://github.com/plolpl789)** 的开源项目 **[plolpl789/dsh-raw-html-v2](https://github.com/plolpl789/dsh-raw-html-v2)**（MIT License），将其中经典的 **VCP 视觉通感美学体系、12 款蓝汐风格库与 OKLCH 感知色彩引擎** 移植并重构为适用于 **Google Antigravity** 的原生 **MCP App** 插件，同时新增了 9 种物理卡片轮廓、4 款原创风格、纸角暗纹盲盒与右侧全高视觉画廊。
 
@@ -87,6 +87,7 @@
 ```text
 agy-vcp-cards/
 ├── plugin.json             # Antigravity 插件清单
+├── agy-market.json         # AGY Market 商店扩展元数据（多分类/预览图/字体目录保留）
 ├── mcp_config.json         # MCP App 服务端入口配置
 ├── hooks.json              # SessionStart / PreInvocation 生命周期偏好同步钩子
 ├── hooks/
@@ -123,6 +124,9 @@ agy-vcp-cards/
 ---
 
 ## 更新日志
+
+### `v0.4.1`
+- **新增 `agy-market.json` 社区商店扩展清单**：声明 `creative-media` / `ui-themes` / `writing-knowledge` 多分类标签、4 张 `docs/showcase/` 预览截图、全平台支持（`win32` / `darwin` / `linux`），并通过 `preservePaths: ["assets/fonts/**"]` 在市场更新时保留插件目录内用户自备字体。
 
 ### `v0.4.0`
 - **新增 2 款高辨识物理卡型 (`receipt` & `vinyl`)**：
